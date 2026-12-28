@@ -1,0 +1,65 @@
+# Bryza (macOS, Apple Silicon) — Swift + Metal
+
+Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tunele, ruch uliczny i jazda bez końca, w której pory roku, dnia i pogoda płynnie przechodzą jedna w drugą.
+
+*Anime-style downhill longboarding for macOS, written in Swift with a custom Metal renderer: seaside roads, cloud-filled puddles, tunnels, traffic and an endless mode where seasons, time of day and weather blend into each other.*
+
+<p align="center"><img src="screenshots/zachod.jpg" width="820" alt="Zachód słońca"></p>
+<p align="center">
+  <img src="screenshots/wyscig.jpg" width="32%" alt="Letnie wybrzeże">
+  <img src="screenshots/tunel.jpg" width="32%" alt="Tunel">
+  <img src="screenshots/wisnie.jpg" width="32%" alt="Kwitnące wiśnie">
+</p>
+<p align="center">
+  <img src="screenshots/zima.jpg" width="32%" alt="Zima">
+  <img src="screenshots/noc.jpg" width="32%" alt="Noc">
+  <img src="screenshots/morze-po-lewej.jpg" width="32%" alt="Morze po lewej stronie">
+</p>
+<p align="center"><img src="screenshots/menu.jpg" width="60%" alt="Menu"></p>
+
+## Co jest w grze
+- **Wyścig** z rywalką: 5 plansz (lato, wiśnie, zima, zachód słońca, noc), 3 poziomy trudności, 3 długości trasy; każda trasa jest losowana.
+- **Jazda bez końca**: droga dobudowuje się w tle, a krajobraz zmienia się bez przeskoków. Jedziesz, dopóki starczy życia; liczy się siła uderzenia.
+- **Tunele i zmiany stron**: droga przecina wzgórza, a morze raz jest po prawej, raz po lewej.
+- Auta, roboty drogowe, skoki, ślizgi, odpychanie się nogą, filmowa powtórka i tablica rekordów.
+- Obraz od 320 × 240 do 4K albo jakość dobierana automatycznie.
+
+## Uruchomienie
+Potrzebny jest Mac z Apple Silicon, macOS 14 lub nowszy i narzędzia wiersza poleceń (`xcode-select --install`). Xcode nie jest potrzebny.
+
+```bash
+./build.sh && open Bryza.app
+```
+
+## Sterowanie
+| Klawisz | Działanie |
+|---|---|
+| ← → | skręt |
+| ↑ | rozpęd |
+| Spacja | skok |
+| Shift | ślizg w zakręcie |
+| Esc / P | pauza |
+| R | od nowa |
+| M | muzyka |
+| F | pełny ekran |
+| Q | menu (w pauzie i po jeździe) |
+| ⌘Q | wyjście z gry |
+
+W menu działają strzałki, Enter i mysz.
+
+## Jak to działa
+| Plik | Zawartość |
+|---|---|
+| `World.swift` | droga, teren, rośliny, słupy i bariery |
+| `Endless.swift` | droga bez końca, łańcuch krajobrazów, życie |
+| `Tunnel.swift` | tunele, przylądki i zamiana stron morza |
+| `Rider.swift` | szkielet, pozy i ruch postaci |
+| `Game.swift`, `Sheet.swift`, `Traffic.swift` | fizyka, zderzenia, ruch uliczny, plansze, rekordy |
+| `Replay.swift` | powtórka i pogoda |
+| `Renderer.swift`, `Shaders.metal` | silnik graficzny w Metalu |
+| `tools/` | przeróbka modeli VRM na format gry |
+
+## Licencje
+Modele postaci powstały z przykładowych modeli VRoid Project / pixiv: Sendagaya Shino i Sendagaya Shibu (CC0) oraz AvatarSample_B ([warunki użycia](https://vroid.pixiv.help/hc/en-us/articles/4402394424089)). Szczegóły: [`Resources/LICENCJE.txt`](Resources/LICENCJE.txt).
+
+© 2026 Tomasz Marchewka STUDIO
