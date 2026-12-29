@@ -55,7 +55,14 @@ Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tun
 - **Efekty** niskie, średnie, wysokie, ultra albo dobierane automatycznie tak, by utrzymać 60 kl./s.
 - Obraz od 320 × 240 do 4K albo jakość dobierana automatycznie.
 
-## Uruchomienie
+## Pobieranie
+**[Pobierz Bryza-1.3.dmg](https://github.com/Carrot79PL/Bryza/releases/download/v1.3/Bryza-1.3.dmg)** (10 MB) – Mac z Apple Silicon (M1 lub nowszy), macOS 14 lub nowszy.
+
+1. Otwórz pobrany plik i przeciągnij ikonę Bryza na folder Applications (Aplikacje).
+2. Uruchom grę. Nie ma ona płatnego podpisu Apple, więc za pierwszym razem macOS ją zatrzyma.
+3. Zamknij komunikat, otwórz **Ustawienia systemowe → Prywatność i ochrona**, przewiń na dół i przy nazwie Bryza kliknij **Otwórz mimo to**. Wystarczy raz.
+
+## Budowanie ze źródeł
 Potrzebny jest Mac z Apple Silicon, macOS 14 lub nowszy i narzędzia wiersza poleceń (`xcode-select --install`). Xcode nie jest potrzebny.
 
 ```bash
