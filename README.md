@@ -1,10 +1,22 @@
 # Bryza (macOS, Apple Silicon) — Swift + Metal
 
-Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tunele, ruch uliczny i jazda bez końca, w której pory roku, dnia i pogoda płynnie przechodzą jedna w drugą. Można grać także we dwoje na jednym ekranie.
+Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tunele, ruch uliczny i jazda bez końca, w której pory roku, dnia i pogoda płynnie przechodzą jedna w drugą. Można robić triki na desce i grać we dwoje na jednym ekranie.
 
-*Anime-style downhill longboarding for macOS, written in Swift with a custom Metal renderer: seaside roads, cloud-filled puddles, tunnels, traffic and an endless mode where seasons, time of day and weather blend into each other. Two players can race on one split screen.*
+*Anime-style downhill longboarding for macOS, written in Swift with a custom Metal renderer: seaside roads, cloud-filled puddles, tunnels, traffic and an endless mode where seasons, time of day and weather blend into each other. Do kickflips, grabs and manuals, or race a friend on one split screen. The game speaks English, Polish, German, Spanish, French and Japanese.*
 
 <p align="center"><img src="screenshots/zachod.jpg" width="820" alt="Zachód słońca"></p>
+<p align="center">
+  <img src="screenshots/trik-kickflip.jpg" width="49%" alt="Kickflip">
+  <img src="screenshots/trik-grab.jpg" width="49%" alt="Grab">
+</p>
+<p align="center">
+  <img src="screenshots/trik-360flip.jpg" width="49%" alt="360 flip">
+  <img src="screenshots/trik-manual.jpg" width="49%" alt="Manual">
+</p>
+<p align="center">
+  <img src="screenshots/menu.jpg" width="49%" alt="Menu">
+  <img src="screenshots/opcje.jpg" width="49%" alt="Opcje">
+</p>
 <p align="center">
   <img src="screenshots/wyscig.jpg" width="32%" alt="Letnie wybrzeże">
   <img src="screenshots/tunel.jpg" width="32%" alt="Tunel">
@@ -25,38 +37,35 @@ Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tun
   <img src="screenshots/ruch.jpg" width="32%" alt="Auta, autobus i skuter">
 </p>
 <p align="center">
-  <img src="screenshots/burza.jpg" width="32%" alt="Burza">
-  <img src="screenshots/tecza.jpg" width="32%" alt="Tęcza po deszczu">
+  <img src="screenshots/burza.jpg" width="32%" alt="Ulewa">
+  <img src="screenshots/zima.jpg" width="32%" alt="Zima">
   <img src="screenshots/noc.jpg" width="32%" alt="Noc">
 </p>
 <p align="center">
   <img src="screenshots/kreska.jpg" width="49%" alt="Mangowa kreska: lato">
   <img src="screenshots/kreska-wisnie.jpg" width="49%" alt="Mangowa kreska: wiśnie">
 </p>
-<p align="center">
-  <img src="screenshots/zima.jpg" width="32%" alt="Zima">
-  <img src="screenshots/morze-po-lewej.jpg" width="32%" alt="Morze po lewej stronie">
-  <img src="screenshots/menu.jpg" width="32%" alt="Menu">
-</p>
 
 ## Co jest w grze
 - **Wyścig** z rywalką: 5 plansz (lato, wiśnie, zima, zachód słońca, noc), 3 poziomy trudności, 3 długości trasy; każda trasa jest losowana.
+- **Triki**: shove-it, kickflip, 360 flip, grab i manual; w jednym skoku można łączyć po dwa, a seria mnoży punkty. Za późno zaczęty trik kończy się zachwianiem.
 - **Jazda bez końca**: droga dobudowuje się w tle, a krajobraz zmienia się bez przeskoków. Jedziesz, dopóki starczy życia; liczy się siła uderzenia.
 - **Dwóch graczy na jednym ekranie**: podział pionowy (obok siebie) albo poziomy (jeden nad drugim); każdy ma własną kamerę, punkty i prędkość.
 - **Pięć kamer** przełączanych w trakcie jazdy: klasyczna, niska, daleka, z oczu i z przodu.
 - **Tunele i zmiany stron**: droga przecina wzgórza, a morze raz jest po prawej, raz po lewej.
 - **Świat przy drodze**: domki, sklepiki z automatami, przystanki, kapliczki, łódki, latarnie morskie i mewy; nocą świecą się okna.
-- **Pogoda**: burze z błyskawicami, krople na obiektywie, tęcza po deszczu, cienie chmur i smugi słońca zza drzew.
+- **Pogoda do wyboru** albo losowa na każdej planszy: pogodnie, deszcz, mgła, zachód słońca, noc, świt; do tego burze z błyskawicami, krople na obiektywie, tęcza po deszczu, cienie chmur i smugi słońca zza drzew.
 - **Żywa postać**: odpycha się nogą, cieszy się po wygranej, mruga i dziwi się, a kurtka łopocze na wietrze; powtórka pokazuje twarz z bliska.
 - Auta, autobusy, pikapy i skutery, roboty drogowe, skoki, ślizgi, filmowa powtórka i tablica rekordów.
 - **Mangowa kreska** (opcja): tuszowy obrys całego obrazu, cienki albo gruby.
 - **Tryb demo**: po 20 sekundach bez ruchu w menu gra jedzie sama, z różnych kamer.
 - **Lista wyników** z imionami graczy, osobna dla każdej planszy, poziomu i trasy.
+- **Sześć języków**: polski, angielski, niemiecki, hiszpański, francuski i japoński.
 - **Efekty** niskie, średnie, wysokie, ultra albo dobierane automatycznie tak, by utrzymać 60 kl./s.
 - Obraz od 320 × 240 do 4K albo jakość dobierana automatycznie.
 
 ## Pobieranie
-**[Pobierz Bryza-1.3.dmg](https://github.com/Carrot79PL/Bryza/releases/download/v1.3/Bryza-1.3.dmg)** (10 MB) – Mac z Apple Silicon (M1 lub nowszy), macOS 14 lub nowszy.
+**[Pobierz Bryza-1.6.dmg](https://github.com/Carrot79PL/Bryza/releases/download/v1.6/Bryza-1.6.dmg)** (10 MB) – Mac z Apple Silicon (M1 lub nowszy), macOS 14 lub nowszy.
 
 1. Otwórz pobrany plik i przeciągnij ikonę Bryza na folder Applications (Aplikacje).
 2. Uruchom grę. Nie ma ona płatnego podpisu Apple, więc za pierwszym razem macOS ją zatrzyma.
@@ -75,9 +84,10 @@ Potrzebny jest Mac z Apple Silicon, macOS 14 lub nowszy i narzędzia wiersza pol
 | ← → | skręt |
 | ↑ | rozpęd |
 | Spacja | skok |
-| Shift | ślizg w zakręcie |
+| Shift lub ↓ | ślizg w zakręcie |
 | V | zmiana kamery |
 | Esc / P | pauza |
+| O | opcje (w menu i w pauzie) |
 | R | od nowa |
 | K | mangowa kreska |
 | M | muzyka |
@@ -85,19 +95,31 @@ Potrzebny jest Mac z Apple Silicon, macOS 14 lub nowszy i narzędzia wiersza pol
 | Q | menu (w pauzie i po jeździe) |
 | ⌘Q | wyjście z gry |
 
-Dwóch graczy („Tryb: Dwóch graczy” w menu, wiersz niżej wybór podziału ekranu):
+### Triki
+| Trik | Jak go zrobić |
+|---|---|
+| shove-it | skok, potem ← |
+| kickflip | skok, potem → |
+| 360 flip | skok, potem ↑ |
+| grab | skok, potem przytrzymaj ↓ lub Shift |
+| manual | na prostej przytrzymaj ↓ lub Shift (do 3 sekund) |
+
+Kierunek trzeba nacisnąć na nowo w powietrzu, więc trzymany skręt nie odpala triku przypadkiem.
+
+### Dwóch graczy
+Tryb „Dwóch graczy” wybiera się w menu, a podział ekranu w opcjach. Triki działają tak samo, każdy robi je swoimi klawiszami.
 
 | Działanie | Gracz 1 | Gracz 2 |
 |---|---|---|
 | skręt | A, D | ← → |
 | rozpęd | W | ↑ |
 | skok | Spacja | Enter |
-| ślizg | S lub lewy Shift | ↓ lub prawy Shift |
+| ślizg, grab, manual | S lub lewy Shift | ↓ lub prawy Shift |
 | kamera | V | / |
 
 W tym trybie wyniki nie trafiają do tablicy rekordów, a klawisze R i F działają dopiero w pauzie albo po jeździe.
 
-W menu działają strzałki, Enter i mysz. W pauzie ← → zmienia obraz, a ↑ ↓ poziom efektów.
+W menu, opcjach, pauzie i na ekranie wyniku działają strzałki, Enter i mysz. Pogodę, kamery, rozdzielczość, efekty, kreskę, muzykę i język ustawia się w opcjach.
 
 ## Jak to działa
 | Plik | Zawartość |
@@ -108,6 +130,7 @@ W menu działają strzałki, Enter i mysz. W pauzie ← → zmienia obraz, a ↑
 | `Village.swift` | zabudowa przy drodze, łodzie, latarnie, mewy |
 | `Rider.swift` | szkielet, pozy i ruch postaci |
 | `Game.swift`, `Sheet.swift`, `Traffic.swift` | fizyka, zderzenia, ruch uliczny, plansze, rekordy |
+| `UI.swift`, `Lang.swift` | ekrany, napisy w czasie jazdy i tłumaczenia |
 | `Replay.swift` | powtórka i pogoda |
 | `Renderer.swift`, `Shaders.metal` | silnik graficzny w Metalu |
 | `tools/` | przeróbka modeli VRM i ich mimiki na format gry |

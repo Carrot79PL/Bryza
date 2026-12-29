@@ -69,6 +69,8 @@ struct Pose { var pel, chest: V3; var l, r: Arm; var py, cy, hy, tuck: Float
     static let sprawl = Pose(pel: V3(0,0.86,0.02), chest: V3(0.02,0.42,0.03), l: arm(1.20,0.45,0.60,0,0.9), r: arm(0.75,0.60,0.70,0.10,0.9), py: 0.35, cy: 0.1, hy: 0.35, tuck: 0)
     static let cheer = Pose(pel: V3(0,0.915,0.0), chest: V3(0,0.44,0.02), l: arm(0.50,2.50,0.30,0,0.2), r: arm(0.50,2.50,0.30,0,0.2), py: 0.6, cy: 0.1, hy: 0, tuck: 0)
     static let sad = Pose(pel: V3(0,0.875,0.03), chest: V3(0,0.40,-0.15), l: arm(0.16,0.12,0.22,0.10,0.2), r: arm(0.16,0.12,0.22,0.10,0.2), py: 0.6, cy: 0.35, hy: 0.15, tuck: 0)
+    static let grab = Pose(pel: V3(-0.05,0.63,0.10), chest: V3(0.25,0.03,-0.20), l: arm(1.55,-0.35,0.35,0.0,1.0), r: arm(0.10,0.28,0.10,0.0,0.6), py: 0.85, cy: 0.45, hy: 0.05, tuck: 0.6)
+    static let manual = Pose(pel: V3(0,0.84,0.15), chest: V3(0,0.41,-0.01), l: arm(1.18,0.16,0.42,0.0,1.0), r: arm(1.22,-0.08,0.42,0.0,1.0), py: 0.75, cy: 0.30, hy: 0.02, tuck: 0)
     static func slide(_ s: Float) -> Pose { s > 0 ? Pose(pel: V3(0.20,0.62,0.10), chest: V3(0.27,0.27,-0.12), l: arm(1.30,0.20,0.50,0.05,1.0), r: arm(0.92,0.12,0.24,0,1.2), py: 1.2, cy: 0.75, hy: 0.15, tuck: 0.2)
         : Pose(pel: V3(-0.24,0.60,0.12), chest: V3(-0.24,0.30,-0.12), l: arm(0.92,0.15,0.24,0,1.2), r: arm(1.30,0.10,0.50,0.05,1.0), py: 0.25, cy: 0.0, hy: -0.12, tuck: 0.2) }
 }
@@ -92,7 +94,7 @@ struct RiderOut { var bones: [M4], deck: M4, wheels: M4 }
 func stride(_ k: Float) -> (Float, Float, Float) { let a: Float = -0.40, b: Float = 0.50; if k >= 0.15 && k <= 0.58 { let u = (k-0.15)/0.43; return (mixf(a,b,u),0.012+0.07*smooth(0.62,1,u),-0.20*(1-smooth(0,0.16,u))+0.75*smooth(0.52,1,u)) }
     let u = (k > 0.58 ? k-0.58 : k+0.42)/0.57, m: Float = (b-a)/0.43*0.57*0.62, u2 = u*u, u3 = u2*u; let up = sin(pow(u,0.72) * .pi); return ((2*u3-3*u2+1)*b+(u3-2*u2+u)*m+(3*u2-2*u3)*a+(u3-u2)*m,0.012+0.07*(1-smooth(0,0.35,u))+0.20*up*up,0.75*(1-smooth(0.10,0.70,u))-0.20*smooth(0.62,1,u)) }
 // ruchy dokładane już po wygładzeniu pozy, dlatego nie spóźniają się za nogami
-struct Extra { var d = Pose.none, nod: Float = 0, fist: Float = 0, lift: Float = 0 }
+struct Extra { var d = Pose.none, nod: Float = 0, fist: Float = 0, lift: Float = 0, yaw: Float = 0, roll: Float = 0, feet: Float = 0, man: Float = 0, tweak: Float = 0 }   // yaw/roll: obrót samej deski w triku, man/tweak: uniesiony przód razem ze stopami
 extension Pose { static let none = Pose(pel: .zero, chest: .zero, l: .zero, r: .zero, py: 0, cy: 0, hy: 0, tuck: 0)
     mutating func add(_ o: Pose, _ k: Float = 1) { pel += o.pel*k; chest += o.chest*k; l += o.l*k; r += o.r*k; py += o.py*k; cy += o.cy*k; hy += o.hy*k }
     // odepchnięcie: przednie kolano ugina się, tułów idzie za nogą, biodra i barki skręcają przeciwnie, ręce na przemian z nogami
@@ -119,6 +121,8 @@ func riderBones(_ av: Avatar, _ hs: HairState, _ dt: Float, _ ps0: Pose, boardYa
     for i in 0..<2 { let sd: Float = i == 0 ? -1 : 1, base = i == 0 ? ps0.l : ps0.r, q = Float(i)*2.1; let idle = arm(0.030*sin(t*1.7+q)+0.018*sin(t*3.9+q)*min(wind,1.3),0.034*sin(t*1.13+q*1.7),0.040*sin(t*1.41+q),0.03*sin(t*0.9+q),0), flail = arm(0.42+0.22*sin(t*15+q),0.35*sin(t*13+q*1.6),0.25,0,0)*fall
         hs.arm[i].go(simd_clamp(base+idle+flail,armLo,armHi),dt,i == 0 ? 8.2 : 7.4); let a = simd_clamp(hs.arm[i].x+(i == 0 ? ex.d.l : ex.d.r),armLo,armHi), sag = tf*sin(a[1])-tu*cos(a[1]), d = sag*cos(a[0])+to*(sd*sin(a[0])), f0 = tu*sin(a[1])+tf*cos(a[1]), inn = sag*sin(a[0])-to*(sd*cos(a[0])), f = norm(f0*cos(a[3])+inn*sin(a[3])); AX[i] = a; AD[i] = d; AB[i] = f; AF[i] = norm(d*cos(a[2])+f*sin(a[2])) }
     let cr = V3(cos(ps.cy),0,sin(ps.cy)), bf = ydir(boardYaw), br = V3(cos(boardYaw),0,sin(boardYaw)); let tilt = clamp(roll*0.38,-0.17,0.17), dU = norm(Y-br*tilt), dR = norm(cross(bf,dU))
+    // przód deski w górę: w manualu wokół tylnej osi, w grabie wokół środka; stopy idą razem z deską
+    let mR = axR(br,ex.man), mP = bf*(-0.29)+V3(0,0.045+footLift,0), tR = axR(br,ex.tweak), tP = V3(0,0.10+footLift,0); func nose(_ p: V3) -> V3 { mR*(tR*(p-tP)+tP-mP)+mP }
     // kolejność: węzły są posortowane od korzenia, kończyny liczone w chwili dojścia do barku/biodra
     for k in 0..<N { if av.hair[k] { continue }; fk(k)
         for (sd,nm) in [(Float(-1),"left"),(1,"right")] { let ai = sd < 0 ? 0 : 1
@@ -129,6 +133,7 @@ func riderBones(_ av: Avatar, _ hs: HairState, _ dt: Float, _ ps0: Pose, boardYa
             if k == av.hum[nm+"UpperLeg"] { let kn = h(nm+"LowerLeg"), an = h(nm+"Foot"), l1 = distance(av.pos[k],av.pos[kn]), l2 = distance(av.pos[kn],av.pos[an]); let front = sd < 0, z: Float = front ? 0.225 : -0.215, fy: Float = front ? 0.72-0.52*push : 1.22
                 var fd = norm(ydir(boardYaw+fy)-dU*dot(ydir(boardYaw+fy),dU)), sole = V3(0,footLift+ex.lift+0.127,0)+bf*z-br*0.035-V3(0,0.0,0)+dU*0, fu = dU; sole.y += dot(sole,br)*(-tilt)*1.0
                 if !front && push > 0 { let (fz,fy1,tip) = stride(kick); sole = simd_mix(sole,V3(0.20,fy1,fz),V3(repeating:push)); sole.y += push*(1-push)*0.34; fd = norm(simd_mix(fd,V3(0,-tip,-1),V3(repeating:push))); fu = norm(Y-fd*dot(Y,fd)) }
+                if ex.man != 0 || ex.tweak != 0 { sole = nose(sole); fu = mR*tR*fu; fd = mR*tR*fd }; sole.y += ex.feet*(front ? 1 : 0.88)
                 let ank = sole+fu*av.pos[an].y-fd*0.03; let pole = norm(fd*0.9+pf*0.35+V3(0,0.12,0)); let (kp,ap) = ik(P[k],ank,l1,l2,pole); var pv = kp-(P[k]+ap)/2; if length(pv) < 0.02 { pv = pole }; let bz = V3(0,0,-1)
                 S(nm+"UpperLeg",basis(kp-P[k],pv)*basis(av.pos[kn]-av.pos[k],bz).transpose); S(nm+"LowerLeg",basis(ap-kp,pv)*basis(av.pos[an]-av.pos[kn],bz).transpose); R[an] = upF(fu,fd); set[an] = true } }
         if av.finger[k] != 0 { R[k] = R[av.par[k]]*axR(V3(0,0,av.finger[k]),0.24+0.10*wind+0.35*ex.fist) } }
@@ -141,5 +146,6 @@ func riderBones(_ av: Avatar, _ hs: HairState, _ dt: Float, _ ps0: Pose, boardYa
                 n = P[k]+norm(n-P[k])*len; let q = n-hc; if length(q) < 0.112 { n = hc+norm(q)*0.112 }; let ab = c1-c0, u = clamp(dot(n-c0,ab)/dot(ab,ab),0,1), cp = c0+ab*u, w = n-cp; if length(w) < 0.128 { n = cp+norm(w)*0.128 }; n = P[k]+norm(n-P[k])*len; hs.prev[k] = hs.cur[k]; hs.cur[k] = n }
             R[k] = rotF(rd,norm(hs.cur[k]-P[k]))*R[p] } }
     let bones = (0..<N).map { k -> M4 in let r = R[k], o = P[k]-r*av.pos[k]; return root*M4(V4(r.columns.0,0),V4(r.columns.1,0),V4(r.columns.2,0),V4(o,1)) }
-    let wh = M4(V4(br,0),V4(0,1,0,0),V4(-bf,0),V4(0,footLift,0,1)), c = V3(0,0.085+footLift,0), dk = M4(V4(dR,0),V4(dU,0),V4(-bf,0),V4(c-dU*0.085,1)); return RiderOut(bones: bones, deck: root*dk, wheels: root*wh)
+    let wh = M4(V4(br,0),V4(0,1,0,0),V4(-bf,0),V4(0,footLift,0,1)), c = V3(0,0.085+footLift,0), dk = M4(V4(dR,0),V4(dU,0),V4(-bf,0),V4(c-dU*0.085,1)); if ex.man == 0 && ex.tweak == 0 && ex.yaw == 0 && ex.roll == 0 { return RiderOut(bones: bones, deck: root*dk, wheels: root*wh) }
+    let sR3 = axR(Y,ex.yaw)*axR(bf,ex.roll), A = mR*tR*sR3, o = nose(tP)-A*tP, T = root*M4(V4(A.columns.0,0),V4(A.columns.1,0),V4(A.columns.2,0),V4(o,1)); return RiderOut(bones: bones, deck: T*dk, wheels: T*wh)
 }
