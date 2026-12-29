@@ -10,7 +10,7 @@ enum Phase { case menu, count, race, finish }
 
 final class Game {
     var world: World, set = Settings(), traffic = Traffic(), av: [Avatar] = [], hairs = [HairState(),HairState()]; var road: Road { world.road }
-    var me = Skater(), rival = Skater(), phase = Phase.menu, paused = false, auto = false
+    var me = Skater(), rival = Skater(), phase = Phase.menu, paused = false, auto = false, demo = false, demoCam = 0
     var time: Float = 0, clock: Float = 0, count: Float = 0, score: Float = 0, combo = 1, comboT: Float = 0, slidePts: Float = 0, jumpAir: Float = 0, jumpBuf: Float = 0, place = 0, lives = 0, out = false, shake: Float = 0, slowT: Float = 0, showHero = false, msg = "", msgT: Float = 0, best: Float, bestScore: Int, record = false, won = false
     var sparks: [Spark] = [], rng = RNG(5), input = Input(), wet: (Float, Float) -> Float = { _,_ in 0 }
     var sfx: ((String) -> Void)?

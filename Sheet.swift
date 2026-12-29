@@ -5,12 +5,14 @@ struct Hero { var name: String, model: Int, hair: V4?, jacket: V4? }
 let heroes: [Hero] = [Hero(name: "Shino", model: 0, hair: nil, jacket: nil), Hero(name: "Shibu", model: 1, hair: nil, jacket: nil), Hero(name: "Hana", model: 0, hair: c3(0xF3A0BE), jacket: c3(0x2FB5A2)), Hero(name: "Yuki", model: 1, hair: c3(0xD5DCF2), jacket: c3(0x7E5AD6))]
 
 // MARK: tablica rekordów – osobna dla planszy, poziomu i długości
-struct Rec { var t: Float, s: Int, hero: Int, date: Double }
+struct Rec { var t: Float, s: Int, hero: Int, date: Double, name = "" }
 enum Board5 { static let max = 6
     static func load(_ key: String) -> [Rec] { let u = UserDefaults.standard
-        if let a = u.array(forKey: "tab-\(key)") as? [[String: Any]] { return a.compactMap { d in guard let t = d["t"] as? NSNumber, let s = d["s"] as? NSNumber else { return nil }; return Rec(t: t.floatValue, s: s.intValue, hero: (d["h"] as? NSNumber)?.intValue ?? -1, date: (d["d"] as? NSNumber)?.doubleValue ?? 0) } }
+        if let a = u.array(forKey: "tab-\(key)") as? [[String: Any]] { return a.compactMap { d in guard let t = d["t"] as? NSNumber, let s = d["s"] as? NSNumber else { return nil }; return Rec(t: t.floatValue, s: s.intValue, hero: (d["h"] as? NSNumber)?.intValue ?? -1, date: (d["d"] as? NSNumber)?.doubleValue ?? 0, name: d["n"] as? String ?? "") } }
         var t = u.float(forKey: "best-\(key)"), s = u.integer(forKey: "score-\(key)"); if key == "0-1-1" && t == 0 { t = u.float(forKey: "best"); s = u.integer(forKey: "score") }; return t > 0 ? [Rec(t: t, s: s, hero: -1, date: 0)] : [] }   // rekordy sprzed tablicy
-    static func add(_ r: Rec, _ key: String) -> Int { var a = load(key); let far = key.hasPrefix("E"), i = a.firstIndex { far ? $0.t < r.t : $0.t > r.t } ?? a.count; a.insert(r, at: i); a = Array(a.prefix(max)); UserDefaults.standard.set(a.map { ["t": $0.t, "s": $0.s, "h": $0.hero, "d": $0.date] as [String: Any] }, forKey: "tab-\(key)"); return i < max ? i+1 : 0 }
+    static func add(_ r: Rec, _ key: String) -> Int { var a = load(key); let far = key.hasPrefix("E"), i = a.firstIndex { far ? $0.t < r.t : $0.t > r.t } ?? a.count; a.insert(r, at: i); a = Array(a.prefix(max)); save(a,key); return i < max ? i+1 : 0 }
+    static func save(_ a: [Rec], _ key: String) { UserDefaults.standard.set(a.map { ["t": $0.t, "s": $0.s, "h": $0.hero, "d": $0.date, "n": $0.name] as [String: Any] }, forKey: "tab-\(key)") }
+    static func sign(_ place: Int, _ name: String, _ key: String) { var a = load(key); guard a.indices.contains(place-1) else { return }; a[place-1].name = name; save(a,key) }
 }
 
 // MARK: tafla wody spod kółek

@@ -21,6 +21,10 @@ Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tun
   <img src="screenshots/noc.jpg" width="32%" alt="Noc">
 </p>
 <p align="center">
+  <img src="screenshots/kreska.jpg" width="49%" alt="Mangowa kreska: lato">
+  <img src="screenshots/kreska-wisnie.jpg" width="49%" alt="Mangowa kreska: wiśnie">
+</p>
+<p align="center">
   <img src="screenshots/zima.jpg" width="32%" alt="Zima">
   <img src="screenshots/morze-po-lewej.jpg" width="32%" alt="Morze po lewej stronie">
   <img src="screenshots/menu.jpg" width="32%" alt="Menu">
@@ -34,6 +38,10 @@ Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tun
 - **Pogoda**: burze z błyskawicami, krople na obiektywie, tęcza po deszczu, cienie chmur i smugi słońca zza drzew.
 - **Żywa postać**: mruga, uśmiecha się i dziwi, a kurtka łopocze na wietrze; powtórka pokazuje twarz z bliska.
 - Auta, autobusy, pikapy i skutery, roboty drogowe, skoki, ślizgi, odpychanie się nogą, filmowa powtórka i tablica rekordów.
+- **Mangowa kreska** (opcja): tuszowy obrys całego obrazu, cienki albo gruby.
+- **Tryb demo**: po 20 sekundach bez ruchu w menu gra jedzie sama, z różnych kamer.
+- **Lista wyników** z imionami graczy, osobna dla każdej planszy, poziomu i trasy.
+- **Efekty** niskie, średnie, wysokie, ultra albo dobierane automatycznie tak, by utrzymać 60 kl./s.
 - Obraz od 320 × 240 do 4K albo jakość dobierana automatycznie.
 
 ## Uruchomienie
@@ -52,12 +60,13 @@ Potrzebny jest Mac z Apple Silicon, macOS 14 lub nowszy i narzędzia wiersza pol
 | Shift | ślizg w zakręcie |
 | Esc / P | pauza |
 | R | od nowa |
+| K | mangowa kreska |
 | M | muzyka |
 | F | pełny ekran |
 | Q | menu (w pauzie i po jeździe) |
 | ⌘Q | wyjście z gry |
 
-W menu działają strzałki, Enter i mysz.
+W menu działają strzałki, Enter i mysz. W pauzie ← → zmienia obraz, a ↑ ↓ poziom efektów.
 
 ## Jak to działa
 | Plik | Zawartość |
