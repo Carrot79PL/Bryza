@@ -73,10 +73,10 @@ Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tun
 - **Upadki i zderzenia** z autami liczone jako ragdoll.
 - **Edytor postaci**: twarz, fryzura, ubranie i kolory.
 - W czasie gry ekran nie gaśnie.
-- Obraz od 320 × 240 do 4K albo jakość dobierana automatycznie.
+- Obraz od retro 320 × 240, 320 × 200 i 320 × 180 (ostre piksele, bez wygładzania) do 4K albo jakość dobierana automatycznie.
 
 ## Pobieranie
-**[Pobierz Bryza-1.16.dmg](https://github.com/Carrot79PL/Bryza/releases/download/v1.16/Bryza-1.16.dmg)** (14 MB) – Mac z Apple Silicon (M1 lub nowszy), macOS 14 lub nowszy.
+**[Pobierz Bryza-1.17.dmg](https://github.com/Carrot79PL/Bryza/releases/download/v1.17/Bryza-1.17.dmg)** (14 MB) – Mac z Apple Silicon (M1 lub nowszy), macOS 14 lub nowszy.
 
 1. Otwórz pobrany plik i przeciągnij ikonę Bryza na folder Applications (Aplikacje).
 2. Uruchom grę. Nie ma ona płatnego podpisu Apple, więc za pierwszym razem macOS ją zatrzyma.

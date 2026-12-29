@@ -481,3 +481,6 @@ vertex QO petalV(uint v [[vertex_id]], uint i [[instance_id]], constant Frame& f
   float al=gust*smoothstep(.0,.08,ph)*(1-smoothstep(.86,1.0,ph))*smoothstep(.7,1.8,dd);
   if(kd!=1&&j>K/3) al=0;
   QO o; o.pos=f.vp*float4(w,1); o.q=q; o.c=float4(c*(.62+.5*sh)*(1-.55*f.th.amb.w), al*(1-f.th.cl0.w)*(1-cover(w,f))+(kd==2?0.0:2.0)); return o; }
+
+// powiększenie obrazu retro na ekran: każdy piksel to ostry kwadrat, bez wygładzania
+fragment float4 retroF(FSO i [[stage_in]], texture2d<float> s [[texture(0)]]){ constexpr sampler p(filter::nearest, address::clamp_to_edge); return s.sample(p,i.uv); }
