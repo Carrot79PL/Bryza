@@ -94,12 +94,15 @@ final class Game {
         }
     }
     static func crown(_ d: Float) -> Float { let a = abs(d); return a < 2.2 ? mixf(0.03,0.02,a/2.2) : a < 4.4 ? mixf(0.02,0,(a-2.2)/2.2) : a < 5.2 ? mixf(0,-0.02,(a-4.4)/0.8) : mixf(-0.02,-0.14,(a-5.2)/1.8) }
+    var headAt: [V3] { get { Game.heads } set { Game.heads = newValue } }; nonisolated(unsafe) static var heads: [V3] = [V3(0,1.45,0),V3(0,1.45,0)]
     func pose(_ k: Skater, _ who: Int, _ dt: Float) -> RiderOut { let tint = Float(who), av = [self.av[heroes[self.who(who)].model]][0]
         let r = road.at(k.s), c = cos(k.psi), s = sin(k.psi), f = r.f*c+r.r*s, rt = r.r*c-r.f*s, p = r.p+r.r*k.d+r.u*(Game.crown(k.d)+k.air); let root = M4(V4(rt,0),V4(r.u,0),V4(-f,0),V4(p,1))
         var q = Pose.mix(.cruise,.tucked,k.tuck*0.80); q = .mix(q,.pushing(k.kick),k.push); let cv = clamp(k.steer,-1,1)*(1-k.slide)*min(1,k.v/10); q.chest.x += cv*0.09; q.pel.x += cv*0.05; q.pel.y -= abs(cv)*0.08; q.hl.y += cv*0.16; q.hr.y -= cv*0.16
         let e0 = k.aero, sm: (Float) -> Float = { let x = clamp($0,0,1); return x*x*(3-2*x) }, bq = sm(e0*1.25), hl = simd_mix(q.hl,Pose.aero.hl,V3(repeating:sm(e0*1.3-0.12))), hr = simd_mix(q.hr,Pose.aero.hr,V3(repeating:sm(e0*1.3-0.30))); q = .mix(q,.aero,bq); let dip = sin(e0 * .pi)   // najpierw pochyla się tułów, potem ręce: w dół wzdłuż bioder i do tyłu
         q.hl = hl+V3(0.07,-0.20,0)*dip; q.hr = hr+V3(-0.07,-0.20,0)*dip; q = .mix(q,.slide(k.dir),k.slide); q = .mix(q,.jump,k.jumpK); if who == 0 && cheer > 0 { q = .mix(q,.cheer,cheer*cheer*(3-2*cheer)) }; if k.grounded && k.gT < 0.5 && k.fall <= 0 { let c = sin(k.gT/0.5 * .pi)*(1-k.gT); q.pel.y -= 0.15*c; q.hl.y -= 0.16*c; q.hr.y -= 0.12*c }; let by = k.dir*k.slide*0.98+k.steer*0.10*(1-k.slide)
-        if k.fall > 0 { q = .mix(.sprawl,.tucked,smooth(2.0,2.4,k.fall)*(1-smooth(2.6,3.0,k.fall))); if k.fall > 2.6 { q = .mix(q,.cruise,smooth(2.6,3.05,k.fall)) } }; let o = riderBones(av,hairs[who],dt,q,boardYaw:by,footLift:k.jumpK*0.05,roll:-k.lean,wind:k.v/17,sway:k.sway,t:clock+tint*3,push:k.push,kick:k.kick,fall:min(1,k.crash*1.4),root:root); return k.fall > 0 ? fallen(k,o,root) : o }
+        if k.fall > 0 { q = .mix(.sprawl,.tucked,smooth(2.0,2.4,k.fall)*(1-smooth(2.6,3.0,k.fall))); if k.fall > 2.6 { q = .mix(q,.cruise,smooth(2.6,3.05,k.fall)) } }; let o = riderBones(av,hairs[who],dt,q,boardYaw:by,footLift:k.jumpK*0.05,roll:-k.lean,wind:k.v/17,sway:k.sway,t:clock+tint*3,push:k.push,kick:k.kick,fall:min(1,k.crash*1.4),root:root); let z = k.fall > 0 ? fallen(k,o,root) : o; if let h = av.hum["head"] { let w = z.bones[h]*V4(av.pos[h],1); headAt[who] = V3(w.x,w.y,w.z)-p }; return z }
+    // mina zależy od tego, co się dzieje: x mrugnięcie, y uśmiech, z śmiech, w zaskoczenie
+    func mood(_ k: Skater, _ who: Int) -> V4 { let T = clock+Float(who)*1.7, c = floor(T/2.9), h = abs(sin(c*12.9898+Float(who)*7)*43758.5).truncatingRemainder(dividingBy: 1), u = T-c*2.9-h*2.2, bl = max(0,1-abs(u-0.09)/0.09), scare = max(smooth(0,0.12,k.fall)*(1-smooth(2.2,3.0,k.fall)),min(1,k.crash*1.4)); let joy = max(smooth(0.12,0.45,k.air)*0.85,who == 0 ? cheer : 0)*(1-scare), fun = (phase == .menu ? 0.75 : 0.30+0.35*smooth(17,26,k.v))*(1-joy)*(1-scare); return V4(bl*bl*(3-2*bl)*(1-joy)*(1-scare*0.8),fun,joy,scare) }
 }
 
 // MARK: dźwięk syntezowany

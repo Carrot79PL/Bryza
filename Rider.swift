@@ -25,7 +25,7 @@ func surfaceNets(_ lo: V3, _ hi: V3, _ c: Float, _ f: @escaping (V3) -> Float) -
 
 // MARK: postać anime (VRoid, przerobiona przez tools/bake_vrm.py)
 final class Avatar {
-    var v: [SVtx] = [], i: [UInt32] = [], par: [Int] = [], pos: [V3] = [], hum: [String: Int] = [:], tail: [V3?] = [], mats: [V4] = [], hair: [Bool] = [], finger: [Float] = [], kid: [Int] = []; let png: String
+    var v: [SVtx] = [], i: [UInt32] = [], par: [Int] = [], pos: [V3] = [], hum: [String: Int] = [:], tail: [V3?] = [], mats: [V4] = [], face: [Float] = [], hair: [Bool] = [], finger: [Float] = [], kid: [Int] = []; let png: String
     init(_ name: String) {
         let dir = Bundle.main.path(forResource: name, ofType: "bin").map { ($0 as NSString).deletingLastPathComponent } ?? "Resources"; png = "\(dir)/\(name).png"
         let d = try! Data(contentsOf: URL(fileURLWithPath: "\(dir)/\(name).bin")), hn = Int(d.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }), h = try! JSONSerialization.jsonObject(with: d.subdata(in: 4..<4+hn)) as! [String: Any]
@@ -39,6 +39,8 @@ final class Avatar {
         let m = surfaceNets(V3(-0.24,y0-0.05,-0.2), V3(0.24,1.07,0.2), 0.0075) { q in let p = V3(abs(q.x),q.y,q.z-zc); var f = sEll(p,V3(0,0.950,0.000),V3(0.124,0.090,0.090)); f = smin(f,sCone(p,V3(hx,hip.y,0.004),V3(hx*0.98,y0,0.004),0.092,0.100),0.05); f = smin(f,sEll(p,V3(0.052,0.885,0.045),V3(0.080,0.088,0.068)),0.06); f += 0.0035*sin(p.y*52+p.x*36+sin(p.z*30)*1.4)*smooth(0.93,0.78,p.y); return max(max(f,y0-p.y),-max(sCone(p,V3(hx,hip.y-0.05,0.004),V3(hx*0.98,y0-0.05,0.004),0.082,0.092),p.y-y0-0.05)) }
         let base = UInt32(v.count), mi = Float(mats.count/2); mats += [V4(0.115,0.125,0.19,5),V4(0.06,0.065,0.13,5)]; _ = kn
         for (p,n) in zip(m.v,m.n) { let w = smooth(hip.y+0.05,hip.y-0.09,p.y), l = smooth(0.03,-0.03,p.x); v.append(SVtx(px:p.x,py:p.y,pz:p.z,nx:n.x,ny:n.y,nz:n.z,r:p.x,g:p.y,b:5,a:mi,b0:hb,b1:lb,b2:rb,b3:hb,w0:1-w,w1:w*l,w2:w*(1-l),w3:0)) }; i += m.i.map { $0+base }
+        // mimika: mrugnięcie, uśmiech, śmiech, zaskoczenie
+        face = [Float](repeating: 0, count: v.count*12); if let q = try? Data(contentsOf: URL(fileURLWithPath: "\(dir)/\(name).face")) { q.withUnsafeBytes { b in let n = Int(b.loadUnaligned(as: UInt32.self)); for k in 0..<n where 4+(k+1)*52 <= b.count { let o = 4+k*52, r = Int(b.loadUnaligned(fromByteOffset: o, as: UInt32.self)); if r < v.count { for c in 0..<12 { face[r*12+c] = b.loadUnaligned(fromByteOffset: o+4+c*4, as: Float.self) } } } } }
     }
 }
 enum Board {

@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 OUT="Bryza.app"; APP="Bryza.nowa.app"   # stara gra znika dopiero, gdy nowa jest cala
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-swiftc -O -swift-version 5 -target arm64-apple-macos14.0 -o "$APP/Contents/MacOS/Bryza" World.swift Rider.swift Traffic.swift Sheet.swift Game.swift Renderer.swift Replay.swift Endless.swift Tunnel.swift LogoData.swift main.swift \
+swiftc -O -swift-version 5 -target arm64-apple-macos14.0 -o "$APP/Contents/MacOS/Bryza" World.swift Rider.swift Traffic.swift Sheet.swift Game.swift Renderer.swift Replay.swift Endless.swift Tunnel.swift Village.swift LogoData.swift main.swift \
   -framework Cocoa -framework Metal -framework MetalKit -framework SpriteKit -framework SceneKit -framework AVFoundation -framework MetalFX -framework MetalPerformanceShaders
 cp Shaders.metal Resources/girl.* Resources/rival.* "$APP/Contents/Resources/"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
@@ -19,8 +19,8 @@ cat > "$APP/Contents/Info.plist" <<'PL'
   <key>CFBundleExecutable</key><string>Bryza</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.1</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
   <key>NSHighResolutionCapable</key><true/>

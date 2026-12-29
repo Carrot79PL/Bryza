@@ -97,11 +97,12 @@ final class World {
         var o = hh; for _ in 0..<26 { swap(&o,&hh); o.withUnsafeBufferPointer { a in dd.withUnsafeBufferPointer { d in hh.withUnsafeMutableBufferPointer { b in nonisolated(unsafe) let A = a.baseAddress!, E = d.baseAddress!, B = b.baseAddress!
             DispatchQueue.concurrentPerform(iterations: 8) { t in for j in H*t/8..<H*(t+1)/8 { for i in 0..<W { let q = j*W+i, c = A[q]; if E[q] < 40 || i == 0 || j == 0 || i == W-1 || j == H-1 { B[q] = c; continue }; let l = A[q-1], r = A[q+1], u = A[q-W], v = A[q+W], m = max(max(abs(l-c),abs(r-c)),max(abs(u-c),abs(v-c))); B[q] = m < 2.2 ? c : c+((l+r+u+v)*0.25-c)*smooth(2.2,4.5,m)*smooth(40,75,E[q]) } } } } } } }
         h = hh; dist = dd; if R.feats.contains(where: { $0.tun }) { up = nn.indices.map { q in dd[q] < 17 && (R.tunnel(nn[q]).map { nn[q] > $0.a+5.9 && nn[q] < $0.b-5.9 } ?? false) }; zone = nn.indices.map { q in dd[q] < 19 && (R.tunnel(nn[q],3).map { nn[q] < $0.a+12 || nn[q] > $0.b-12 } ?? false) } }
-        buildTerrain(); buildRoad(); buildProps(); buildTunnels(); plant(); growGrass()
+        buildTerrain(); buildRoad(); buildProps(); buildTunnels(); settle(); plant(); growGrass()
     }
     func ground(_ x: Float, _ z: Float) -> (Float, Float) {
         let u = clamp((x-x0)/4, 0, Float(nx-2)), v = clamp((z-z0)/4, 0, Float(nz-2)), i = Int(u), j = Int(v), a = u-Float(i), b = v-Float(j), q = j*nx+i
         return (mixf(mixf(h[q],h[q+1],a), mixf(h[q+nx],h[q+nx+1],a), b), mixf(mixf(dist[q],dist[q+1],a), mixf(dist[q+nx],dist[q+nx+1],a), b)) }
+    var spots: [V4] = []   // zajęte miejsca: x, z, promień
     var up: [Bool] = [], zone: [Bool] = []   // teren nad tunelem i strefa przy wlocie
     func hole(_ a: Int, _ b: Int, _ c: Int) -> Bool { if up.isEmpty { return false }; let n = (up[a] ? 1 : 0)+(up[b] ? 1 : 0)+(up[c] ? 1 : 0); return n > 0 && n < 3 && min(dist[a],dist[b],dist[c]) < 10.5 }
     var chunkBox: [(V3, Float)] = []
@@ -165,15 +166,16 @@ final class World {
     static func clump() -> Mesh { var m = Mesh(); var g = RNG(21); for k in 0..<6 { let a = Float(k)*1.05+g.f(), b = V3(cos(a),0,sin(a))*g.r(0.02,0.17), w = V3(cos(a+1.4),0,sin(a+1.4))*g.r(0.014,0.021), H = g.r(0.24,0.50), t = b+V3(cos(a)*0.11,H,sin(a)*0.11), md = simd_mix(b,t,V3(repeating:0.55))+V3(0,H*0.09,0), o = UInt32(m.v.count), c = V4(1,1,1,1), n = V3(0,1,0)
         m.v += [Vtx(b-w,n,c,V2(0,0)),Vtx(b+w,n,c,V2(0,0)),Vtx(md-w*0.75,n,c,V2(0,0.55)),Vtx(md+w*0.75,n,c,V2(0,0.55)),Vtx(t,n,c,V2(0,1))]; m.i += [o,o+1,o+2,o+1,o+3,o+2,o+2,o+3,o+4] }; return m }
     func plant() {
-        for k in 0..<7 { variants.append(TreeMesh(kind: k)) }; trees = Array(repeating: [], count: 7); var g = RNG(77), at: Float = 0
-        func put(_ k: Int, _ x: Float, _ z: Float, _ sc: Float) { let (y,dd) = ground(x,z), i = Inst(ps: V4(x,y-0.15,z,sc), rt: V4(g.f()*6.28, g.f(), g.f()*6.28, 1)); if dd < 21, let f = road.tunnel(at,14), at < f.a+14 || at > f.b-14 { return }; trees[k].append(i) }
+        variants = TreeMesh.all; trees = Array(repeating: [], count: TreeMesh.KT); var g = RNG(77), at: Float = 0
+        func put(_ k: Int, _ x: Float, _ z: Float, _ sc: Float) { let (y,dd) = ground(x,z), i = Inst(ps: V4(x,y-0.15,z,sc), rt: V4(g.f()*6.28, g.f()*0.98+(k > 6 ? Float(k-6)*2 : 0), g.f()*6.28, 1)); if dd < 21, let f = road.tunnel(at,14), at < f.a+14 || at > f.b-14 { return }; if occupied(x,z,k < 4 || k > 6 ? 2.2 : 0.4) { return }; trees[k].append(i) }
         var s: Float = inf ? (road.s0/5).rounded(.up)*5 : 0
         while s < road.total { let r = road.at(s); at = s; if inf { g = RNG(UInt64(s/5+0.5) &* 7919 &+ 77) }
             for sd: Float in [-1,1] { for band in 0..<3 {
                 let d = [g.r(10.5,20), g.r(20,55), g.r(55,170)][band], p = r.p+r.r*(d*sd)+r.f*g.r(-4,4), (y,ds) = ground(p.x,p.z)
                 if ds < 9.8 || y < 1.8 { continue }
                 let den = fbm(p.x/48,(p.z-road.zoff)/48,51,2), want: Float = band == 0 ? (sd < 0 ? 0.36 : 0.20) : band == 1 ? 0.55 : 0.8
-                if den > 0.40 && g.f() < want { put(Int(g.f()*3.99), p.x, p.z, g.r(0.72,1.25)*(band == 0 ? 0.85 : 1.05)) }
+                let groveB = fbm(p.x/62+7,(p.z-road.zoff)/62,67,2), coast = (sd < 0 ? road.sides(s).0 : road.sides(s).1) > 0.6
+                if den > 0.40 && g.f() < want { let u = g.f(); put(coast && u < 0.62 ? 7 : !coast && groveB > 0.56 && band < 2 ? 8 : Int(u*3.99), p.x, p.z, g.r(0.72,1.25)*(band == 0 ? 0.85 : 1.05)) }
                 if g.f() < (band == 0 ? 0.42 : 0.5), den > 0.36 { let q = p + V3(g.r(-4,4),0,g.r(-4,4)); let (qy,qd) = ground(q.x,q.z); if qd > 9.6, qy > 1.5 { put(4+Int(g.f()*2.99), q.x, q.z, g.r(0.5,1.5)*(band == 0 ? 0.75 : 1.4)) } } } }
             for _ in 0..<95 { let sd: Float = g.f() < 0.5 ? -1 : 1, d = 5.7+g.f()*4.6, p = r.p+r.r*(d*sd)+r.f*g.r(-2.5,2.5), gd = ground(p.x,p.z)
                 if g.f() > smooth(5.6,7.4,d)+0.12 || gd.0 < 1.5 || road.tunnel(s,4) != nil { continue }
@@ -184,6 +186,7 @@ final class World {
 
 // MARK: drzewa
 final class TreeMesh {
+    static let KT = 9, all = (0..<9).map { TreeMesh(kind: $0) }   // 0–3 liściaste, 4–6 krzewy, 7 sosna nadmorska, 8 bambus
     var trunk = Mesh(), leaves = Mesh(); var cards = 0
     init(kind: Int) {
         var g = RNG(UInt64(kind*31+5)); struct Clump { var c: V3; var r: V3 }; var cl: [Clump] = []; let bark = V4(0.27,0.21,0.24,1), bark2 = V4(0.33,0.25,0.25,1); var top: Float = 1
@@ -197,12 +200,22 @@ final class TreeMesh {
                 let e = o+V3(cos(a)*L,g.r(0.5,1.1),sin(a)*L); trunk.tube(o, simd_mix(o,e,V3(repeating:0.55))-V3(0,0.12,0), 0.12, 0.08, bark2, seg: 6); trunk.tube(simd_mix(o,e,V3(repeating:0.55))-V3(0,0.12,0), e, 0.08, 0.03, bark2, seg: 5)
                 let R = g.r(1.15,1.65)*(1.15-0.35*t); cl.append(Clump(c: e+V3(0,0.25,0), r: V3(R*1.25,R*0.60,R*1.25))); if b % 2 == 0 { cl.append(Clump(c: simd_mix(o,e,V3(repeating:0.6))+V3(0,0.75,0), r: V3(R,R*0.55,R))) } }
             cl.append(Clump(c: pts[6]+V3(0,0.7,0), r: V3(1.5,0.95,1.5))); cl.append(Clump(c: pts[6]+V3(0.6,0.05,0.5), r: V3(1.5,0.7,1.4))); top = H+0.6
+        } else if kind == 7 {   // sosna: wygięty od wiatru pień i płaskie piętra igieł
+            var pts: [V3] = []; for k in 0...7 { let t = Float(k)/7; pts.append(V3(2.3*t*t+sin(t*6)*0.38,8.6*t,cos(t*5)*0.42*t)) }
+            for k in 0..<7 { let t = Float(k)/7; trunk.tube(pts[k],pts[k+1],0.33*(1-t*0.72),0.33*(1-(t+0.143)*0.72),V4(0.36,0.24,0.21,1),seg: 9) }
+            for b in 0..<8 { let t = 0.42+0.55*Float(b)/7, i = min(6,Int(t*7)), o = simd_mix(pts[i],pts[i+1],V3(repeating: t*7-Float(i))), a = Float(b)*2.55+g.f()*0.5, L = (3.1-1.7*t)*g.r(0.85,1.2), e = o+V3(cos(a)*L+0.35,g.r(0.15,0.6),sin(a)*L), m = simd_mix(o,e,V3(repeating:0.5))-V3(0,0.18,0)
+                trunk.tube(o,m,0.11,0.08,bark2,seg: 6); trunk.tube(m,e,0.08,0.03,bark2,seg: 5); let R = g.r(1.2,1.6); cl.append(Clump(c: e+V3(0,0.22,0), r: V3(R*1.30,R*0.34,R*1.30))) }
+            cl.append(Clump(c: pts[7]+V3(0,0.25,0), r: V3(1.8,0.55,1.8))); top = 9.2
+        } else if kind == 8 {   // kępa bambusa: smukłe łodygi z kolankami, liście zwisają od połowy
+            for q in 0..<9 { let a = Float(q)*2.4, R = 0.35+0.95*sqrt(Float(q)/9), b = V3(cos(a)*R,0,sin(a)*R), H = g.r(7.5,11.5), out = V3(cos(a),0,sin(a))*g.r(0.5,1.5); func P(_ t: Float) -> V3 { b+V3(0,H*t*(1-0.06*t),0)+out*(t*t*t) }
+                let c = g.f() < 0.75 ? V4(0.40,0.56,0.26,1) : V4(0.62,0.62,0.30,1); for k in 0..<8 { let t = Float(k)/8, u = Float(k+1)/8, r = 0.060*(1-0.7*t); trunk.tube(P(t),P(u),r,r*0.93,c,seg: 6); trunk.tube(P(u)-V3(0,0.03,0),P(u)+V3(0,0.03,0),r*1.35,r*1.35,V4(0.72,0.74,0.50,1),seg: 6) }
+                for k in 0..<4 { let t = 0.50+0.16*Float(k), h = g.f()*6.28; cl.append(Clump(c: P(min(t,1))+V3(cos(h)*0.45,-0.05,sin(h)*0.45), r: V3(0.80,0.62,0.80))) } }; top = 10.5
         } else { for _ in 0..<(kind == 4 ? 4 : 6) { let R = g.r(0.55,0.95); cl.append(Clump(c: V3(g.r(-1.1,1.1),R*0.55,g.r(-1.1,1.1)), r: V3(R*1.15,R*0.85,R*1.15))) }; top = 1.6 }
         struct Card { var p, n: V3; var c: V4 }; var cs: [Card] = []; let ctr = V3(0, top*0.62, 0)
-        for c in cl { let n = Int(c.r.x*c.r.x*(kind < 4 ? 21 : 34))+8
+        for c in cl { let n = Int(c.r.x*c.r.x*(kind < 4 ? 21 : kind == 7 ? 24 : 34))+(kind == 8 ? 4 : 8)
             for _ in 0..<n { let z = g.r(-0.75,1), a = g.f()*6.283, q = sqrt(max(0,1-z*z)), d = V3(q*cos(a),z,q*sin(a)), rr = g.r(0.62,1.0), p = c.c+d*c.r*rr
                 let nn = norm(norm(d/c.r)*0.72 + norm(p-ctr)*0.35 + V3(0,0.12,0)); let hh = clamp(0.5*(z+1)*0.6 + 0.4*p.y/top - 0.12, 0, 1)
-                cs.append(Card(p: p, n: nn, c: V4((kind < 4 ? 0.52 : 0.40)*g.r(0.75,1.2), hh, g.f(), g.f()))) } }
+                cs.append(Card(p: p, n: nn, c: V4((kind < 4 ? 0.52 : kind == 7 ? 0.43 : 0.40)*g.r(0.75,1.2), hh, g.f(), g.f()))) } }
         for k in stride(from: cs.count-1, to: 0, by: -1) { cs.swapAt(k, Int(g.f()*Float(k))) }
         cards = cs.count; for c in cs { leaves.quad(c.p,c.p,c.p,c.p,c.n,c.c, uv: [V2(0,0),V2(1,0),V2(1,1),V2(0,1)]) }
     }

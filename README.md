@@ -11,17 +11,29 @@ Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tun
   <img src="screenshots/wisnie.jpg" width="32%" alt="Kwitnące wiśnie">
 </p>
 <p align="center">
-  <img src="screenshots/zima.jpg" width="32%" alt="Zima">
-  <img src="screenshots/noc.jpg" width="32%" alt="Noc">
-  <img src="screenshots/morze-po-lewej.jpg" width="32%" alt="Morze po lewej stronie">
+  <img src="screenshots/zblizenie.jpg" width="32%" alt="Zbliżenie w powtórce">
+  <img src="screenshots/powtorka.jpg" width="32%" alt="Sklepik przy drodze">
+  <img src="screenshots/ruch.jpg" width="32%" alt="Auta, autobus i skuter">
 </p>
-<p align="center"><img src="screenshots/menu.jpg" width="60%" alt="Menu"></p>
+<p align="center">
+  <img src="screenshots/burza.jpg" width="32%" alt="Burza">
+  <img src="screenshots/tecza.jpg" width="32%" alt="Tęcza po deszczu">
+  <img src="screenshots/noc.jpg" width="32%" alt="Noc">
+</p>
+<p align="center">
+  <img src="screenshots/zima.jpg" width="32%" alt="Zima">
+  <img src="screenshots/morze-po-lewej.jpg" width="32%" alt="Morze po lewej stronie">
+  <img src="screenshots/menu.jpg" width="32%" alt="Menu">
+</p>
 
 ## Co jest w grze
 - **Wyścig** z rywalką: 5 plansz (lato, wiśnie, zima, zachód słońca, noc), 3 poziomy trudności, 3 długości trasy; każda trasa jest losowana.
 - **Jazda bez końca**: droga dobudowuje się w tle, a krajobraz zmienia się bez przeskoków. Jedziesz, dopóki starczy życia; liczy się siła uderzenia.
 - **Tunele i zmiany stron**: droga przecina wzgórza, a morze raz jest po prawej, raz po lewej.
-- Auta, roboty drogowe, skoki, ślizgi, odpychanie się nogą, filmowa powtórka i tablica rekordów.
+- **Świat przy drodze**: domki, sklepiki z automatami, przystanki, kapliczki, łódki, latarnie morskie i mewy; nocą świecą się okna.
+- **Pogoda**: burze z błyskawicami, krople na obiektywie, tęcza po deszczu, cienie chmur i smugi słońca zza drzew.
+- **Żywa postać**: mruga, uśmiecha się i dziwi, a kurtka łopocze na wietrze; powtórka pokazuje twarz z bliska.
+- Auta, autobusy, pikapy i skutery, roboty drogowe, skoki, ślizgi, odpychanie się nogą, filmowa powtórka i tablica rekordów.
 - Obraz od 320 × 240 do 4K albo jakość dobierana automatycznie.
 
 ## Uruchomienie
@@ -53,11 +65,12 @@ W menu działają strzałki, Enter i mysz.
 | `World.swift` | droga, teren, rośliny, słupy i bariery |
 | `Endless.swift` | droga bez końca, łańcuch krajobrazów, życie |
 | `Tunnel.swift` | tunele, przylądki i zamiana stron morza |
+| `Village.swift` | zabudowa przy drodze, łodzie, latarnie, mewy |
 | `Rider.swift` | szkielet, pozy i ruch postaci |
 | `Game.swift`, `Sheet.swift`, `Traffic.swift` | fizyka, zderzenia, ruch uliczny, plansze, rekordy |
 | `Replay.swift` | powtórka i pogoda |
 | `Renderer.swift`, `Shaders.metal` | silnik graficzny w Metalu |
-| `tools/` | przeróbka modeli VRM na format gry |
+| `tools/` | przeróbka modeli VRM i ich mimiki na format gry |
 
 ## Licencje
 Modele postaci powstały z przykładowych modeli VRoid Project / pixiv: Sendagaya Shino i Sendagaya Shibu (CC0) oraz AvatarSample_B ([warunki użycia](https://vroid.pixiv.help/hc/en-us/articles/4402394424089)). Szczegóły: [`Resources/LICENCJE.txt`](Resources/LICENCJE.txt).

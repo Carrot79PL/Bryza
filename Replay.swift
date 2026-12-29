@@ -58,8 +58,9 @@ final class Show { let reel: Reel, stash: (Skater,Skater,[Car],[Cone],[Spark],Fl
         for e in pool where pick.count < 4 { if pick.contains(where: { abs($0.t-e.t) < 5.5 || ($0.k == e.k && pick.filter { $0.k == e.k }.count >= 2) }) { continue }; pick.append(e) }
         for q in 1...4 where pick.count < 3 { let x = t0+(fin-t0)*Float(q)/5; if x > t0+4 && x > 7 && x < fin-6 && !pick.contains(where: { abs($0.t-x) < 5.5 }) { pick.append((x,.fill,0)) } }
         pick.sort { $0.t < $1.t }; let best = pick.max { $0.w < $1.w }?.t ?? -1; shots.append(Shot(a: t0+1.4, b: t0+4.6, ev: t0+3, cam: 2, side: 1, slow: false)); var alt = 0, prev = 2
-        for e in pick { alt += 1; let sd: Float = alt%2 == 0 ? 1 : -1; let c: (Int,Float,Float,Bool,Int) = switch e.k { case .slide: ([3,0,5][alt%3],-2.3,0.5,false,1); case .near: (1,-1.5,1.3,true,0); case .crash: (0,-1.7,1.5,true,4); case .jump: (4,-1.0,0.6,true,0); case .pass: (5,-1.7,1.6,false,2); case .speed: (0,-1.7,1.4,false,1); case .fill: (5,-1.6,1.6,false,3) }
-            let cam = c.0 == prev ? [5,3,1,5,3,3][c.0] : c.0; prev = e.t == best ? c.4 : cam; shots.append(Shot(a: e.t+c.1, b: min(last-0.1,e.t+c.2), ev: e.t, cam: cam, side: sd, slow: c.3)); if e.t == best && e.k != .fill { shots.append(Shot(a: e.t+c.1*0.7, b: min(last-0.1,e.t+c.2), ev: e.t, cam: c.4, side: -sd, slow: true)) } }
+        for e in pick { alt += 1; let sd: Float = alt%2 == 0 ? 1 : -1; let c: (Int,Float,Float,Bool,Int) = switch e.k { case .slide: ([3,0,7][alt%3],-2.3,0.5,false,1); case .near: (1,-1.5,1.3,true,0); case .crash: (0,-1.7,1.5,true,4); case .jump: (4,-1.0,0.6,true,0); case .pass: (5,-1.7,1.6,false,2); case .speed: (0,-1.7,1.4,false,1); case .fill: (alt%2 == 0 ? 5 : 7,-1.6,1.6,false,3) }
+            let cam = c.0 == prev ? [5,3,1,5,3,7,5,5][c.0] : c.0; prev = e.t == best ? c.4 : cam; shots.append(Shot(a: e.t+c.1, b: min(last-0.1,e.t+c.2), ev: e.t, cam: cam, side: sd, slow: c.3)); if e.t == best && e.k != .fill { shots.append(Shot(a: e.t+c.1*0.7, b: min(last-0.1,e.t+c.2), ev: e.t, cam: c.4, side: -sd, slow: true)) } }
+        if !shots.contains(where: { $0.cam == 7 }), let q = shots.indices.dropFirst().last(where: { !shots[$0].slow }) { shots[q].cam = 7 }
         if !g.out { shots.append(Shot(a: fin-2.1, b: min(last-0.1,fin+1.7), ev: fin, cam: 6, side: 1, slow: true)) }; for q in shots.indices { place(g,q) }; cut(g) }
     func at(_ g: Game, _ t: Float) -> Skater { let i = reel.index(t); return Show.mix(reel.f[i].me,reel.f[i+1].me,clamp((t-reel.f[i].t)/max(1e-4,reel.f[i+1].t-reel.f[i].t),0,1)) }
     static func P(_ g: Game, _ s: Float, _ d: Float, _ y: Float) -> V3 { let r = g.road.at(s); return r.p+r.r*d+r.u*(Game.crown(d)+y) }
@@ -85,6 +86,7 @@ final class Show { let reel: Reel, stash: (Skater,Skater,[Car],[Cone],[Spark],Fl
         case 3: p = Show.P(g,k.s+1.15-1.5*u,cd+inn*1.25,0.24+0.10*u); l = Show.P(g,k.s,k.d,k.air+0.26); fov = 50; roll = 0.05*inn
         case 4: let a = 0.5+2.0*u; p = Show.P(g,k.s+cos(a)*3.5,clamp(cd+inn*sin(a)*3.3,-5.0,5.0),0.75+0.5*u); fov = 48
         case 5: p = Show.P(g,k.s+1.9-1.7*u,clamp(cd+inn*3.1,-5.0,5.0),0.72); fov = 47
+        case 7: let hd = Show.P(g,k.s,k.d,k.air)+g.headAt[0]+r.u*0.07, a = 0.62-0.42*u; p = hd+(r.f*cos(a)+r.r*(sin(a)*inn))*(1.30-0.22*u)+r.u*(0.02+0.07*u); l = hd; fov = 33; roll = 0.03*inn   // zbliżenie twarzy
         default: p = Show.P(g,x.s0,x.side*4.75,x.h); l = look; fov = clamp(2*atan(1.45/max(1,length(c-p)))*57.3,15,60) }
         let gd = g.world.ground(p.x,p.z); if gd.1 > 7 { p.y = max(p.y,gd.0+0.4) }; return (p+hand,l,fov,roll) } }
 extension Game {
