@@ -6,6 +6,11 @@ Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tun
 
 <p align="center"><img src="screenshots/zachod.jpg" width="820" alt="Zachód słońca"></p>
 <p align="center">
+  <img src="screenshots/platki.jpg" width="32%" alt="Płatki wiśni">
+  <img src="screenshots/mgla.jpg" width="32%" alt="Niska mgła o zachodzie">
+  <img src="screenshots/noc-mgla.jpg" width="32%" alt="Noc z mgłą">
+</p>
+<p align="center">
   <img src="screenshots/trik-kickflip.jpg" width="49%" alt="Kickflip">
   <img src="screenshots/trik-grab.jpg" width="49%" alt="Grab">
 </p>
@@ -62,10 +67,16 @@ Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tun
 - **Lista wyników** z imionami graczy, osobna dla każdej planszy, poziomu i trasy.
 - **Sześć języków**: polski, angielski, niemiecki, hiszpański, francuski i japoński.
 - **Efekty** niskie, średnie, wysokie, ultra albo dobierane automatycznie tak, by utrzymać 60 kl./s.
+- **Strome zjazdy** co kilkaset metrów, na których można się porządnie rozpędzić.
+- **Skały i rośliny ze skanów** na poboczach (Poly Haven, CC0).
+- **Płatki i liście** sypiące się z drzew, niska mgła, stada mew i spadające gwiazdy.
+- **Upadki i zderzenia** z autami liczone jako ragdoll.
+- **Edytor postaci**: twarz, fryzura, ubranie i kolory.
+- W czasie gry ekran nie gaśnie.
 - Obraz od 320 × 240 do 4K albo jakość dobierana automatycznie.
 
 ## Pobieranie
-**[Pobierz Bryza-1.6.dmg](https://github.com/Carrot79PL/Bryza/releases/download/v1.6/Bryza-1.6.dmg)** (10 MB) – Mac z Apple Silicon (M1 lub nowszy), macOS 14 lub nowszy.
+**[Pobierz Bryza-1.16.dmg](https://github.com/Carrot79PL/Bryza/releases/download/v1.16/Bryza-1.16.dmg)** (14 MB) – Mac z Apple Silicon (M1 lub nowszy), macOS 14 lub nowszy.
 
 1. Otwórz pobrany plik i przeciągnij ikonę Bryza na folder Applications (Aplikacje).
 2. Uruchom grę. Nie ma ona płatnego podpisu Apple, więc za pierwszym razem macOS ją zatrzyma.
@@ -136,6 +147,8 @@ W menu, opcjach, pauzie i na ekranie wyniku działają strzałki, Enter i mysz. 
 | `tools/` | przeróbka modeli VRM i ich mimiki na format gry |
 
 ## Licencje
+
+Skany skał i roślin: [Poly Haven](https://polyhaven.com), licencja CC0.
 Modele postaci powstały z przykładowych modeli VRoid Project / pixiv: Sendagaya Shino i Sendagaya Shibu (CC0) oraz AvatarSample_B ([warunki użycia](https://vroid.pixiv.help/hc/en-us/articles/4402394424089)). Szczegóły: [`Resources/LICENCJE.txt`](Resources/LICENCJE.txt).
 
 © 2026 Tomasz Marchewka STUDIO

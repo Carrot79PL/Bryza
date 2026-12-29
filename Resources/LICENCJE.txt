@@ -2,3 +2,4 @@ Modele postaci (przerobione: ubrania, kolory, szorty, kontury):
 - Sendagaya Shino, Sendagaya Shibu – VRoid Project / pixiv, licencja CC0
 - AvatarSample_B – VRoid Project / pixiv, dozwolone użycie, zmiany i użytek komercyjny
 Pobrane z: https://github.com/madjin/vrm-samples
+Skany skał i roślin – Poly Haven (https://polyhaven.com), licencja CC0

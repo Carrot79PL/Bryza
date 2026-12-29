@@ -25,20 +25,22 @@ func surfaceNets(_ lo: V3, _ hi: V3, _ c: Float, _ f: @escaping (V3) -> Float) -
 
 // MARK: postać anime (VRoid, przerobiona przez tools/bake_vrm.py)
 final class Avatar {
-    var v: [SVtx] = [], i: [UInt32] = [], par: [Int] = [], pos: [V3] = [], hum: [String: Int] = [:], tail: [V3?] = [], mats: [V4] = [], face: [Float] = [], hair: [Bool] = [], finger: [Float] = [], kid: [Int] = []; let png: String
+    var v: [SVtx] = [], i: [UInt32] = [], par: [Int] = [], pos: [V3] = [], hum: [String: Int] = [:], tail: [V3?] = [], mats: [V4] = [], face: [Float] = [], hair: [Bool] = [], finger: [Float] = [], kid: [Int] = [], mn: [String] = [], cells: [(String,Int,Int,Int)] = [], side = 0; let png: String, file: String
+    init() { png = ""; file = "własna" }
     init(_ name: String) {
-        let dir = Bundle.main.path(forResource: name, ofType: "bin").map { ($0 as NSString).deletingLastPathComponent } ?? "Resources"; png = "\(dir)/\(name).png"
+        let dir = heroFile(name) ?? "Resources"; png = "\(dir)/\(name).png"; file = name
         let d = try! Data(contentsOf: URL(fileURLWithPath: "\(dir)/\(name).bin")), hn = Int(d.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }), h = try! JSONSerialization.jsonObject(with: d.subdata(in: 4..<4+hn)) as! [String: Any]
         func v3(_ a: Any?) -> V3? { (a as? [NSNumber]).map { V3($0[0].floatValue,$0[1].floatValue,$0[2].floatValue) } }
         for n in h["nodes"] as! [[String: Any]] { let k = par.count; par.append((n["p"] as! NSNumber).intValue); pos.append(v3(n["pos"])!); tail.append(v3(n["tail"])); let q = n["h"] as! String; if q != "" { hum[q] = k }; hair.append((n["n"] as! String).hasPrefix("HairJoint")); finger.append(["Index","Middle","Ring","Little"].contains { q.contains($0) } ? (q.hasPrefix("left") ? 1 : -1) : 0) }
         kid = par.indices.map { p in par.firstIndex(of: p) ?? -1 }
-        for m in h["mats"] as! [[String: Any]] { for k in ["col","sh"] { let c = m[k] as! [NSNumber]; mats.append(V4(c[0].floatValue,c[1].floatValue,c[2].floatValue,(m["cat"] as! NSNumber).floatValue)) } }
+        for m in h["mats"] as! [[String: Any]] { mn.append(m["n"] as? String ?? ""); for k in ["col","sh"] { let c = m[k] as! [NSNumber]; mats.append(V4(c[0].floatValue,c[1].floatValue,c[2].floatValue,(m["cat"] as! NSNumber).floatValue)) } }
         let nv = (h["nv"] as! NSNumber).intValue, ni = (h["ni"] as! NSNumber).intValue; var o = 4+hn; v = d.subdata(in: o..<o+nv*72).withUnsafeBytes { Array($0.bindMemory(to: SVtx.self)) }; o += nv*72; i = d.subdata(in: o..<o+ni*4).withUnsafeBytes { Array($0.bindMemory(to: UInt32.self)) }
-        // szorty dopasowane do bioder modelu
+        // szorty dopasowane do bioder modelu (postać z własnymi spodniami ich nie dostaje)
+        if h["own"] == nil {
         let hip = pos[hum["leftUpperLeg"]!], kn = pos[hum["leftLowerLeg"]!], hx = abs(hip.x), hb = Float(hum["hips"]!), lb = Float(hum["leftUpperLeg"]!), rb = Float(hum["rightUpperLeg"]!), y0 = hip.y-0.235, zc = hip.z
         let m = surfaceNets(V3(-0.24,y0-0.05,-0.2), V3(0.24,1.07,0.2), 0.0075) { q in let p = V3(abs(q.x),q.y,q.z-zc); var f = sEll(p,V3(0,0.950,0.000),V3(0.124,0.090,0.090)); f = smin(f,sCone(p,V3(hx,hip.y,0.004),V3(hx*0.98,y0,0.004),0.092,0.100),0.05); f = smin(f,sEll(p,V3(0.052,0.885,0.045),V3(0.080,0.088,0.068)),0.06); f += 0.0035*sin(p.y*52+p.x*36+sin(p.z*30)*1.4)*smooth(0.93,0.78,p.y); return max(max(f,y0-p.y),-max(sCone(p,V3(hx,hip.y-0.05,0.004),V3(hx*0.98,y0-0.05,0.004),0.082,0.092),p.y-y0-0.05)) }
         let base = UInt32(v.count), mi = Float(mats.count/2); mats += [V4(0.115,0.125,0.19,5),V4(0.06,0.065,0.13,5)]; _ = kn
-        for (p,n) in zip(m.v,m.n) { let w = smooth(hip.y+0.05,hip.y-0.09,p.y), l = smooth(0.03,-0.03,p.x); v.append(SVtx(px:p.x,py:p.y,pz:p.z,nx:n.x,ny:n.y,nz:n.z,r:p.x,g:p.y,b:5,a:mi,b0:hb,b1:lb,b2:rb,b3:hb,w0:1-w,w1:w*l,w2:w*(1-l),w3:0)) }; i += m.i.map { $0+base }
+        for (p,n) in zip(m.v,m.n) { let w = smooth(hip.y+0.05,hip.y-0.09,p.y), l = smooth(0.03,-0.03,p.x); v.append(SVtx(px:p.x,py:p.y,pz:p.z,nx:n.x,ny:n.y,nz:n.z,r:p.x,g:p.y,b:5,a:mi,b0:hb,b1:lb,b2:rb,b3:hb,w0:1-w,w1:w*l,w2:w*(1-l),w3:0)) }; i += m.i.map { $0+base } }
         // mimika: mrugnięcie, uśmiech, śmiech, zaskoczenie
         face = [Float](repeating: 0, count: v.count*12); if let q = try? Data(contentsOf: URL(fileURLWithPath: "\(dir)/\(name).face")) { q.withUnsafeBytes { b in let n = Int(b.loadUnaligned(as: UInt32.self)); for k in 0..<n where 4+(k+1)*52 <= b.count { let o = 4+k*52, r = Int(b.loadUnaligned(fromByteOffset: o, as: UInt32.self)); if r < v.count { for c in 0..<12 { face[r*12+c] = b.loadUnaligned(fromByteOffset: o+4+c*4, as: Float.self) } } } } }
     }
@@ -87,7 +89,7 @@ struct ArmState { var x = Arm.zero, v = Arm.zero, ok = false; static let om = Ar
 struct BodyState { var x = [Float](), v = [Float]()
     mutating func go(_ p: Pose, _ dt: Float, _ om: Float) -> Pose { let t = [p.pel.x,p.pel.y,p.pel.z,p.chest.x,p.chest.y,p.chest.z,p.py,p.cy,p.hy,p.tuck]; if x.isEmpty { x = t; v = t.map { _ in 0 } } else if dt > 0 { let n = max(1,Int((dt*120).rounded(.up))), h = dt/Float(n); for _ in 0..<n { for i in 0..<10 { let o = i < 3 ? om*1.15 : i == 8 ? om*0.8 : om; v[i] += ((t[i]-x[i])*o*o-v[i]*2*0.95*o)*h; x[i] += v[i]*h } } }
         var q = p; q.pel = V3(x[0],x[1],x[2]); q.chest = V3(x[3],x[4],x[5]); q.py = x[6]; q.cy = x[7]; q.hy = x[8]; q.tuck = x[9]; return q } }
-final class HairState { var arm = [ArmState(),ArmState()], body = BodyState(); var cur: [V3] = [], prev: [V3] = [], acc: Float = 0 }
+final class HairState { var arm = [ArmState(),ArmState()], body = BodyState(); var cur: [V3] = [], prev: [V3] = [], acc: Float = 0; var doll: Doll? }
 struct RiderOut { var bones: [M4], deck: M4, wheels: M4 }
 // stopa odpychająca: 0,15–0,58 cofa się po asfalcie razem z ziemią, potem unosi się z tyłu i łagodnie wraca do przodu
 // ruch odpychającej nogi: pięta na ziemię przed deską, długie pchnięcie do tyłu, odbicie z palców i swobodny wymach do przodu
@@ -108,7 +110,7 @@ extension Pose { static let none = Pose(pel: .zero, chest: .zero, l: .zero, r: .
         let p = 0.5-0.5*cos((u-2.6)/0.56*2 * .pi); x.d.r += arm(-0.10*p,(-0.55+1.15*p),(0.75-1.45*p),0,0)*B; x.d.l += arm(0,-0.12*p,0.10*p,0,0)*B; x.d.cy += (-0.16+0.24*p)*B; x.d.pel.y += (-0.055*(1-p))*B; x.d.chest.x += -0.03*p*B
         let w = sin((u-5.1)/1.15*2 * .pi); x.d.l += arm(0.05-0.30*w,0,0.10+0.16*w,0,0)*C; x.d.r += arm(0.05+0.30*w,0,0.10-0.16*w,0,0)*C; x.d.chest.x += 0.075*w*C; x.d.pel.x += -0.035*w*C; x.d.pel.y += -0.03*abs(w)*C; x.d.hy += 0.12*w*C
         x.nod = 0.16+0.10*A+0.06*p*B; x.fist = max(A*0.8,B); return x } }
-func riderBones(_ av: Avatar, _ hs: HairState, _ dt: Float, _ ps0: Pose, boardYaw: Float, footLift: Float, roll: Float, wind: Float, sway: Float, t: Float, push: Float, kick: Float, fall: Float, root: M4, ex: Extra = Extra()) -> RiderOut {
+func riderBones(_ av: Avatar, _ hs: HairState, _ dt: Float, _ ps0: Pose, boardYaw: Float, footLift: Float, roll: Float, wind: Float, sway: Float, t: Float, push: Float, kick: Float, fall: Float, root: M4, ex: Extra = Extra(), drop: Drop? = nil) -> RiderOut {
     var ps = hs.body.go(ps0,dt,10); ps.add(ex.d); let N = av.pos.count; var R = [float3x3](repeating: matrix_identity_float3x3, count: N), P = av.pos, set = [Bool](repeating: false, count: N); func h(_ s: String) -> Int { av.hum[s]! }
     let cR = cos(roll), sR = sin(roll), piv = V3(0,0.13,0); func L(_ p: V3) -> V3 { let q = p-piv; return V3(q.x*cR-q.y*sR,q.x*sR+q.y*cR,q.z)+piv }     // ciało pochyla się nad deską, koła zostają płasko
     let wob = fall*sin(t*17)*0.14, bob = sin(t*8.3)*0.005*min(wind,1)+sin(t*2.1)*0.006
@@ -137,6 +139,7 @@ func riderBones(_ av: Avatar, _ hs: HairState, _ dt: Float, _ ps0: Pose, boardYa
                 let ank = sole+fu*av.pos[an].y-fd*0.03; let pole = norm(fd*0.9+pf*0.35+V3(0,0.12,0)); let (kp,ap) = ik(P[k],ank,l1,l2,pole); var pv = kp-(P[k]+ap)/2; if length(pv) < 0.02 { pv = pole }; let bz = V3(0,0,-1)
                 S(nm+"UpperLeg",basis(kp-P[k],pv)*basis(av.pos[kn]-av.pos[k],bz).transpose); S(nm+"LowerLeg",basis(ap-kp,pv)*basis(av.pos[an]-av.pos[kn],bz).transpose); R[an] = upF(fu,fd); set[an] = true } }
         if av.finger[k] != 0 { R[k] = R[av.par[k]]*axR(V3(0,0,av.finger[k]),0.24+0.10*wind+0.35*ex.fist) } }
+    drop?.run(av,&P,&R)      // bezwładne ciało po zderzeniu
     // włosy: łańcuchy sprężyste z pędem powietrza i kolizją z głową oraz plecami
     let hd = h("head"), ucI = av.hum["upperChest"] ?? h("chest"), hc = P[hd]+R[hd]*V3(0,0.085,0.0), c0 = P[ucI]+R[ucI]*V3(0,0.10,0.0), c1 = P[h("spine")]; let fresh = hs.cur.count != N; if fresh { hs.cur = [V3](repeating: .zero, count: N); hs.prev = hs.cur }
     hs.acc = min(hs.acc+dt,0.05); let steps = fresh ? 1 : Int(hs.acc*60); hs.acc -= Float(steps)/60; let back = V3(0,0,1)

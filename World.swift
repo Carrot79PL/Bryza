@@ -36,6 +36,11 @@ struct Blade { var x, y, z: Float; var k: UInt32 }
 struct Puff { var a: V4; var n: V4; var c: V4 }
 
 // MARK: droga
+// co pół kilometra stromy zjazd (ok. 200 m), na którym można się porządnie rozpędzić
+func steep(_ s: Float) -> Float { let u = max(0,s).truncatingRemainder(dividingBy: 520); return 0.080*smooth(250,300,u)*(1-smooth(410,460,u)) }
+// widoczny spadek w jeździe bez końca: zjazd, a potem łagodny podjazd, żeby droga nie schodziła coraz niżej
+func steepDrop(_ s: Double) -> Double { let u = max(0,s).truncatingRemainder(dividingBy: 520); func ramp(_ x: Double) -> Double { 50*(x*x*x-x*x*x*x/2) }
+    let I: Double = u < 250 ? 0 : u < 300 ? ramp((u-250)/50) : u < 410 ? 25+u-300 : u < 460 ? 135+(u-410)-ramp((u-410)/50) : 160; return 0.080*(I-160*u/520) }
 struct RP { var p, f, r, u: V3; var k, slope, head: Float }
 final class Road {
     static let half: Float = 4.6
@@ -51,7 +56,7 @@ final class Road {
             s += len + g.r(24, 105); h = tgt; sg = -sg }
         let dh = -h * 0.8; for q in Int((finish-50)/ds)..<Int((finish+60)/ds) { k[q] = dh / 110 }
         for _ in 0..<3 { var o = k; for q in 4..<(n-4) { var a: Float = 0; for j in -4...4 { a += k[q+j] }; o[q] = a/9 }; k = o }
-        kap = k; slo = (0..<n).map { let s = Float($0)*2; return 0.031 + 0.024*sin(s/61+1) + 0.014*sin(s/27) }
+        kap = k; slo = (0..<n).map { let s = Float($0)*2; return 0.031 + 0.024*sin(s/61+1) + 0.014*sin(s/27) + steep(s) }
         var y: Float = 7; for q in slo.reversed() { y += q*ds }
         var p = V3(0, y, 0); var a: Float = 0
         for q in 0..<n { pos.append(p); head.append(a); a += k[q]*ds; p += V3(sin(a), -slo[q], -cos(a))*ds }; feats = Road.plan(seed,finish: finish) }
@@ -65,7 +70,7 @@ final class Road {
 final class World {
     let road: Road; let cell: Float = 4; let nx: Int, nz: Int, x0: Float, z0: Float
     var h: [Float], dist: [Float]
-    var terrain: [Mesh] = [], roadMesh = Mesh(), props = Mesh(), wires = Mesh(), tufts: [Inst] = [], tuftS: [Float] = []
+    var terrain: [Mesh] = [], roadMesh = Mesh(), props = Mesh(), wires = Mesh(), tufts: [Inst] = [], tuftS: [Float] = [], scans: [[Inst]] = []
     var trees: [[Inst]] = [], variants: [TreeMesh] = []
     convenience init(seed: UInt64, finish: Float = 2250) { self.init(road: Road(seed: seed, finish: finish)) }
     let inf: Bool
@@ -181,7 +186,7 @@ final class World {
                 if g.f() > smooth(5.6,7.4,d)+0.12 || gd.0 < 1.5 || road.tunnel(s,4) != nil { continue }
                 let y = d < 9 ? r.p.y - 0.10 - max(0,d-7)*0.1 - 0.03 + (p.y-r.p.y) : gd.0
                 tufts.append(Inst(ps: V4(p.x,y-0.04,p.z,g.r(0.55,1.35)), rt: V4(g.f()*6.28,g.f(),g.f()*6.28,1))); tuftS.append(s) }
-            s += 5 } }
+            s += 5 }; scatter() }
 }
 
 // MARK: drzewa
