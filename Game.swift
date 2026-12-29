@@ -2,21 +2,44 @@ import Foundation
 import AVFoundation
 import simd
 
-struct Skater { var s: Float = 6, d: Float = 0, v: Float = 0, psi: Float = 0, air: Float = 0, vy: Float = 0, slide: Float = 0, dir: Float = 1, steer: Float = 0, tuck: Float = 0, push: Float = 0, lean: Float = 0, sway: Float = 0, jumpK: Float = 0, bump: Float = 0, crash: Float = 0, safe: Float = 0, wasWet = false, gT: Float = 9, aT: Float = 9, dry: Float = 9, fall: Float = 0, fv: Float = 0, fd: Float = 0, fallK: Float = 1, spin: Float = 0, kick: Float = 0, kickOn = false, rate: Float = 0, aero: Float = 0, aeroT: Float = 0, aeroOn = false, done: Float = -1
+struct Skater { var s: Float = 6, d: Float = 0, v: Float = 0, psi: Float = 0, air: Float = 0, vy: Float = 0, slide: Float = 0, dir: Float = 1, steer: Float = 0, tuck: Float = 0, push: Float = 0, lean: Float = 0, sway: Float = 0, jumpK: Float = 0, bump: Float = 0, crash: Float = 0, safe: Float = 0, wasWet = false, gT: Float = 9, aT: Float = 9, dry: Float = 9, fall: Float = 0, fv: Float = 0, fd: Float = 0, fallK: Float = 1, spin: Float = 0, kick: Float = 0, kickOn = false, rate: Float = 0, aero: Float = 0, aeroT: Float = 0, aeroOn = false, done: Float = -1, joy: Float = 0, joyT: Float = 0
     var grounded: Bool { air <= 0 } }
 struct Input { var steer: Float = 0; var up = false, slide = false, jump = false }
 struct Spark { var p, v: V3; var life, max, size: Float; var c: V4 }
 enum Phase { case menu, count, race, finish }
+// to, co każdy gracz ma własne (drugi gracz czeka w „side”; flipSide zamienia obu miejscami)
+struct Side { var score: Float = 0, combo = 1, comboT: Float = 0, slidePts: Float = 0, jumpAir: Float = 0, jumpBuf: Float = 0, lives = 0, out = false, shake: Float = 0, msg = "", msgT: Float = 0, input = Input() }
+let camNames = ["klasyczna","niska","daleka","z oczu","z przodu"]
 
 final class Game {
     var world: World, set = Settings(), traffic = Traffic(), av: [Avatar] = [], hairs = [HairState(),HairState()]; var road: Road { world.road }
+    static let poseT = ProcessInfo.processInfo.environment["BRYZA_POSE"]   // test: stała poza
     var me = Skater(), rival = Skater(), phase = Phase.menu, paused = false, auto = false, demo = false, demoCam = 0
     var time: Float = 0, clock: Float = 0, count: Float = 0, score: Float = 0, combo = 1, comboT: Float = 0, slidePts: Float = 0, jumpAir: Float = 0, jumpBuf: Float = 0, place = 0, lives = 0, out = false, shake: Float = 0, slowT: Float = 0, showHero = false, msg = "", msgT: Float = 0, best: Float, bestScore: Int, record = false, won = false
     var sparks: [Spark] = [], rng = RNG(5), input = Input(), wet: (Float, Float) -> Float = { _,_ in 0 }
     var sfx: ((String) -> Void)?
+    // dwóch graczy na jednym ekranie
+    var duo = false, split = 0, flip = false, side = Side(), cams = [0,0]
+    var two: Bool { duo && !demo && !endless }
+    var splitOn: Bool { two && phase != .menu && show == nil }
+    func flipSide() { swap(&me,&rival); let a = side; side = Side(score: score, combo: combo, comboT: comboT, slidePts: slidePts, jumpAir: jumpAir, jumpBuf: jumpBuf, lives: lives, out: out, shake: shake, msg: msg, msgT: msgT, input: input); score = a.score; combo = a.combo; comboT = a.comboT; slidePts = a.slidePts; jumpAir = a.jumpAir; jumpBuf = a.jumpBuf; lives = a.lives; out = a.out; shake = a.shake; msg = a.msg; msgT = a.msgT; input = a.input; flip.toggle() }
+    func nextCam(_ n: Int) { cams[n] = (cams[n]+1)%camNames.count; UserDefaults.standard.set(cams[n],forKey:"cam\(n)"); if n == 1 { flipSide() }; say("Kamera \(camNames[cams[n]])"); if n == 1 { flipSide() } }
+    func first(_ k: Skater, _ o: Skater) -> Bool { k.done >= 0 && (o.done < 0 || k.done <= o.done) }
+    // kto się cieszy, a kto spuszcza głowę
+    func party(_ dt: Float) { func go(_ k: inout Skater, _ w: Float) { if k.joy*w < 0 || (w != 0 && k.joy == 0) { k.joy = 0; k.joyT = 0 }; k.joy = w == 0 ? 0 : clamp(k.joy+w*dt*1.6,-1,1); k.joyT += dt }
+        if two { let a: Float = me.done < 0 ? 0 : first(me,rival) ? 1 : -1, b: Float = rival.done < 0 ? 0 : first(rival,me) ? 1 : -1; go(&me,a); go(&rival,b) } else { let f = phase == .finish && !out; go(&me,f ? (won ? 1 : -1) : 0); go(&rival,f && !won && rival.done >= 0 ? 1 : 0) } }
+    func duoTick(_ dt: Float) { if phase == .race { time += dt }; traffic.update(self,dt)
+        for n in 0..<2 { if n == 1 { flipSide(); msgT = max(0,msgT-dt); shake = max(0,shake-dt*1.5) }; comboT = max(0,comboT-dt); if comboT == 0 { combo = 1 }
+            if input.jump { jumpBuf = 0.18 }; var i = input; i.jump = jumpBuf > 0; jumpBuf = max(0,jumpBuf-dt); if auto || me.done >= 0 { i = ai(me,1,lane: n == 0 ? 0.9 : -0.9); if me.done >= 0 { i.up = false; me.safe = 1 } }; input.jump = false
+            step(&me,i,dt,player:me.done < 0); collide(&me,me.done < 0); if me.done < 0 { if me.slide > 0.35 { slidePts += dt*me.v*9*me.slide } else if slidePts > 0 { if slidePts > 40 { addPoints(slidePts.rounded(),"ŚLIZG") }; slidePts = 0 } }
+            if phase == .race && me.done < 0 && me.s >= road.finish { me.done = time; if first(me,rival) { score += 1000 }; sfx?("go") }
+            if me.done >= 0 { me.v = min(me.v,max(5,me.v-dt*3)); if me.s > road.total-90 { me.v = 0 } }; if n == 1 { flipSide() } }
+        if abs(rival.s-me.s) < 1.1 && abs(me.d-rival.d) < 0.62 && me.air < 0.7 && rival.air < 0.7 { let q: Float = me.d > rival.d ? 1 : -1; me.d += q*dt*2.2; rival.d -= q*dt*2.2 }
+        // meta: czekamy na drugiego gracza, ale nie dłużej niż minutę
+        if phase == .race { let a = me.done, b = rival.done; if (a >= 0 && b >= 0) || (max(a,b) >= 0 && time > max(a,b)+60) { phase = .finish; won = first(me,rival) } } }
     var wx = Weather(), reel = Reel(), show: Show?, shown = false, camCut = false, finW: Float = 0, life: Float = 100, stream: Stream?, prep: ((World) -> Any?)?, adopt: ((World,Any?,Float) -> Void)?
-    init(_ w: World) { world = w; best = 0; bestScore = 0; let u = UserDefaults.standard; if u.object(forKey: "diff") != nil { set.diff = min(2,u.integer(forKey: "diff")); set.len = min(3,u.integer(forKey: "len")); set.hero = min(heroes.count-1,u.integer(forKey: "hero")) }; reset(.menu) }
-    func who(_ j: Int) -> Int { j == 0 ? set.hero : set.hero == 1 ? 0 : 1 }
+    init(_ w: World) { world = w; best = 0; bestScore = 0; let u = UserDefaults.standard; if u.object(forKey: "diff") != nil { set.diff = min(2,u.integer(forKey: "diff")); set.len = min(3,u.integer(forKey: "len")); set.hero = min(heroes.count-1,u.integer(forKey: "hero")) }; duo = u.bool(forKey: "duo") && set.len != 3; split = min(1,max(0,u.integer(forKey: "split"))); cams = (0..<2).map { min(camNames.count-1,max(0,u.integer(forKey: "cam\($0)"))) }; reset(.menu) }
+    func who(_ j: Int) -> Int { (j == 0) != flip ? set.hero : set.hero == 1 ? 0 : 1 }
     func loadBest() { let u = UserDefaults.standard; best = u.float(forKey: "best-\(set.key)"); bestScore = u.integer(forKey: "score-\(set.key)"); if set.key == "0-1-1" && best == 0 { best = u.float(forKey: "best"); bestScore = u.integer(forKey: "score") } }
     // rozbryzg: krople, mgiełka i tafla wody na boki
     func splash(_ s: Float, _ d: Float, _ v: Float, _ n: Int, _ k: Float) { let rp = road.at(s), b = rp.p+rp.r*d+rp.u*0.02; for q in 0..<n { let sd: Float = rng.f() < 0.5 ? -1 : 1, a = rng.f(), big = q%9 == 8, z = -rng.r(0.27,0.42)*(v < 0 ? -1 : 1)   // krople zostają w tyle, bo woda nie jedzie z deską
@@ -27,8 +50,8 @@ final class Game {
         for i in traffic.cars.indices { let c = traffic.cars[i], D = abs(c.s-k.s), W = abs(c.d-k.d); if D < c.len*0.5+0.22 && W < c.hw+[0.10,0.18,0.24][set.diff] && k.air < 1.35 && k.safe <= 0 { knock(&k,i,me) } else if me && !c.near && D < 1.2 && W < c.hw+0.95 && k.v > 11 && k.safe <= 0 && phase == .race { traffic.cars[i].near = true; addPoints(150,"O WŁOS!") } }
         for b in traffic.bars where b.kind == 0 || b.kind == 2 { if abs(b.s-k.s) < 0.45 && abs(b.d-k.d) < 1.02 && k.air < 0.85 { hit(&k,me) } }
         for i in traffic.cones.indices where !traffic.cones[i].hit { let c = traffic.cones[i]; if abs(c.s-k.s) < 0.34 && abs(c.d-k.d) < 0.33 && k.air < 0.5 { let r = road.at(c.s); traffic.cones[i].hit = true; traffic.cones[i].p = r.p+r.r*c.d+V3(0,0.05,0); traffic.cones[i].vel = r.f*k.v*rng.r(0.7,1.05)+r.r*rng.r(-3,3)+V3(0,rng.r(2.5,5),0); traffic.cones[i].spin = rng.r(6,14); traffic.cones[i].y = r.p.y; k.v *= 0.93; if me { if endless { life = max(1,life-1.5) }; sfx?("cone"); if comboT <= 0 { combo = 1 } } } } }
-    var dts: Float = 1/120, cheer: Float = 0
-    func reset(_ p: Phase) { phase = p; me = Skater(); rival = Skater(); me.s = 14; me.d = 1.3; rival.s = 17; rival.d = -1.5; time = 0; count = 3.2; score = 0; combo = 1; comboT = 0; slidePts = 0; msg = ""; msgT = 0; sparks = []; paused = false; record = false; place = 0; out = false; shake = 0; slowT = 0; lives = [0,3,2][set.diff]; wx = p == .menu ? Weather() : Weather(stage: set.stage); reel = Reel(); show = nil; shown = false; finW = 0; camCut = true; life = 100; if endless { lives = 0; wx = Weather() }
+    var dts: Float = 1/120
+    func reset(_ p: Phase) { phase = p; me = Skater(); rival = Skater(); me.s = 14; me.d = 1.3; rival.s = 17; rival.d = -1.5; time = 0; count = 3.2; score = 0; combo = 1; comboT = 0; slidePts = 0; msg = ""; msgT = 0; sparks = []; paused = false; record = false; place = 0; out = false; shake = 0; slowT = 0; lives = [0,3,2][set.diff]; wx = p == .menu ? Weather() : Weather(stage: set.stage); reel = Reel(); show = nil; shown = false; finW = 0; camCut = true; life = 100; side = Side(); if endless { lives = 0; wx = Weather() }; if two && p != .menu { lives = 0; me.s = 15; rival.s = 15 }
         traffic.reset(road,set.diff); hairs = [HairState(),HairState()]; loadBest(); if p == .menu { traffic.cones = []; traffic.bars = []; traffic.next = 1e9; traffic.work = 1e9; stream = nil; me.s = road.s0+330; me.v = 14; rival.s = me.s+15; rival.v = 14 } }
     func ai(_ k: Skater, _ skill: Float, lane: Float) -> Input {
         let a = road.at(k.s+k.v*0.75).k, now = road.at(k.s+2).k; var i = Input(); let tgt = traffic.lane(k,clamp(a*115,-2.2,2.2)+lane), dodge = min(1,abs(tgt-k.d)*0.25)
@@ -56,7 +79,7 @@ final class Game {
         let grip = mixf(7.0,16.5,k.slide)*(k.grounded ? 1 : 0.12), om = min(1.7,grip/max(k.v,3))
         k.psi += (k.steer*om + r.k*k.v*(k.grounded ? 0.35 : 1) - r.k*k.v*cos(k.psi)/(1-r.k*k.d))*dt; k.psi -= k.psi*dt*0.55; k.psi = clamp(k.psi,-0.75,0.75)
         // odpychanie nogą: samo rusza przy małej prędkości, a ze strzałką w górę trwa dłużej; ostatni krok zawsze się kończy
-        let can = k.slide < 0.1 && k.grounded && k.crash <= 0, again = can && k.v < (i.up ? 9 : 6.5)+(k.kickOn ? 1.5 : 0); if !can { k.kickOn = false } else if again && !k.kickOn && k.push < 0.05 { k.kickOn = true; k.kick = 0 }
+        let can = k.slide < 0.1 && k.grounded && k.crash <= 0 && k.done < 0, again = can && k.v < (i.up ? 9 : 6.5)+(k.kickOn ? 1.5 : 0); if !can { k.kickOn = false } else if again && !k.kickOn && k.push < 0.05 { k.kickOn = true; k.kick = 0 }
         var kickA: Float = 0; if k.kickOn { let was = k.kick; k.kick += dt/0.80; if k.kick >= 1 { k.kick -= 1; if !again { k.kickOn = false; k.kick = 0.999 } }; if k.kick > 0.15 && k.kick < 0.58 { kickA = (i.up ? 8.5 : 6.5)*sin((k.kick-0.15)/0.43 * .pi); if was <= 0.15 && player { sfx?("kick") } } }
         k.push += ((k.kickOn ? 1 : 0)-k.push)*min(1,dt*(k.kickOn ? 10 : 7)); if !k.kickOn && k.push < 0.01 { k.push = 0 }
         k.tuck += ((i.up && k.v >= 9 && !k.kickOn && k.slide < 0.2 ? 1 : 0)-k.tuck)*min(1,dt*5)
@@ -71,13 +94,14 @@ final class Game {
         let want = clamp((k.steer*0.42*min(1,k.v/14)*om/0.5) , -0.42, 0.42)*(1-0.35*k.slide)+k.dir*k.slide*0.20; k.lean += (want-k.lean)*min(1,dt*6); k.sway += (-k.steer*0.8-k.sway)*min(1,dt*3)
         if k.grounded { k.gT += dt; k.aT = 0 } else { k.aT += dt; k.gT = 0 }; let w = puddle(k.d,k.s) > 0.4; if k.grounded && k.v > 2.5 { if w { let e = clamp((k.v-2)/20,0,1.25); if player && k.dry > 1.6 && k.v > 8 { sfx?("splash") }; k.dry = 0; if rng.f() < e*1.1+k.slide*0.6 { splash(k.s,k.d,k.v,1+Int(e*4)+(k.slide > 0.25 ? 3 : 0),0.28+0.72*e+0.30*k.slide) } } else { k.dry += dt; if k.slide > 0.25 { emit(k,r,4,false) } } }; k.wasWet = w && k.grounded
     }
-    func addPoints(_ p: Float, _ what: String) { reel.mark(what == "SKOK" ? .jump : what == "ŚLIZG" ? .slide : .near, what == "SKOK" ? 0.95 : what == "ŚLIZG" ? min(1.6,0.4+p/350) : 1.3); if comboT > 0 { combo = min(combo+1,5) } else { combo = 1 }; comboT = 3.5; score += p*Float(combo); say("\(what)  +\(Int(p)*combo)") }
-    func update(_ dt0: Float) { if let x = show, phase == .finish { if !paused { x.step(self,dt0) }; return }; slowT = max(0,slowT-dt0); shake = max(0,shake-dt0*1.5); let dt = slowT > 0 ? dt0*0.35 : dt0; dts = dt; cheer = phase == .finish && !out ? min(1,cheer+dt*0.9) : 0
-        if paused { return }; clock += dt; msgT = max(0,msgT-dt)
+    func addPoints(_ p: Float, _ what: String) { if !flip { reel.mark(what == "SKOK" ? .jump : what == "ŚLIZG" ? .slide : .near, what == "SKOK" ? 0.95 : what == "ŚLIZG" ? min(1.6,0.4+p/350) : 1.3) }; if comboT > 0 { combo = min(combo+1,5) } else { combo = 1 }; comboT = 3.5; score += p*Float(combo); say("\(what)  +\(Int(p)*combo)") }
+    func update(_ dt0: Float) { if let x = show, phase == .finish { if !paused { x.step(self,dt0) }; return }; slowT = max(0,slowT-dt0); shake = max(0,shake-dt0*1.5); let dt = slowT > 0 ? dt0*0.35 : dt0; dts = dt
+        if paused { return }; clock += dt; msgT = max(0,msgT-dt); defer { party(dt) }
         for k in sparks.indices { sparks[k].life += dt; sparks[k].v.y -= (sparks[k].c.w > 0.5 ? 9.5 : -0.3)*dt; sparks[k].v *= 1-dt*1.2; sparks[k].p += sparks[k].v*dt }; sparks.removeAll { $0.life > $0.max }
         switch phase {
         case .menu: traffic.update(self,dt); var a = ai(me,1,lane: 0.9), b = ai(rival,1,lane: -0.9); a.up = me.v < 15; b.up = rival.v < 15; step(&me,a,dt,player:false,boost:0.5); step(&rival,b,dt,player:false,boost:0.5); if me.s > min(road.finish-100,road.total-700) { me.s = road.s0+330; rival.s = me.s+15 }
-        case .count: let c = Int(ceil(count)); count -= dt; if Int(ceil(count)) != c { sfx?(count > 0 ? "beep" : "go") }; if count <= 0 { phase = .race; say("START!"); input.jump = false }
+        case .count: let c = Int(ceil(count)); count -= dt; if Int(ceil(count)) != c { sfx?(count > 0 ? "beep" : "go") }; if count <= 0 { phase = .race; say("START!"); input.jump = false; side.input.jump = false; side.msg = msg; side.msgT = msgT }
+        case .race where two, .finish where two: duoTick(dt); film(dt)
         case .race, .finish:
             if input.jump { jumpBuf = 0.18 }; var i = input; i.jump = jumpBuf > 0; jumpBuf = max(0,jumpBuf-dt); if auto || me.done >= 0 { i = ai(me,1,lane: 0.4); if me.done >= 0 { i.up = false } }; input.jump = false
             if phase == .race { if let q = stream { q.tick(self) }; if endless && me.fall <= 0 && me.crash <= 0 { life = min(100,life+[1.2,1.0,0.8][set.diff]*dt) }; time += dt; comboT = max(0,comboT-dt); if comboT == 0 { combo = 1 } }
@@ -90,19 +114,20 @@ final class Game {
             if me.done < 0 && me.s >= road.finish { me.done = time; phase = .finish; won = rival.done < 0; if won { score += 1000 }; sfx?("go")
                 if !auto { place = Board5.add(Rec(t: time, s: Int(score), hero: set.hero, date: Date().timeIntervalSince1970),set.key); if best == 0 || time < best { best = time; record = true; UserDefaults.standard.set(best,forKey:"best-\(set.key)") }; if Int(score) > bestScore { bestScore = Int(score); UserDefaults.standard.set(bestScore,forKey:"score-\(set.key)") } } }
             if me.done >= 0 { me.v = min(me.v,max(5,me.v-dt*3)); if me.s > road.total-90 { me.v = 0 } }; if rival.s > road.total-80 { rival.v = 0 }
-            if phase == .race || finW < 2.6 { if phase == .finish && reel.end < 0 { reel.end = reel.t }; reel.rec(self,dt) }; if phase == .finish { finW += dt; if finW > 4.2 && !shown { startShow() } }
+            film(dt)
         }
     }
+    func film(_ dt: Float) { if phase == .race || finW < 2.6 { if phase == .finish && reel.end < 0 { reel.end = reel.t }; reel.rec(self,dt) }; if phase == .finish { finW += dt; if finW > (two ? 7.0 : 5.6) && !shown { startShow() } } }
     static func crown(_ d: Float) -> Float { let a = abs(d); return a < 2.2 ? mixf(0.03,0.02,a/2.2) : a < 4.4 ? mixf(0.02,0,(a-2.2)/2.2) : a < 5.2 ? mixf(0,-0.02,(a-4.4)/0.8) : mixf(-0.02,-0.14,(a-5.2)/1.8) }
     var headAt: [V3] { get { Game.heads } set { Game.heads = newValue } }; nonisolated(unsafe) static var heads: [V3] = [V3(0,1.45,0),V3(0,1.45,0)]
     func pose(_ k: Skater, _ who: Int, _ dt: Float) -> RiderOut { let tint = Float(who), av = [self.av[heroes[self.who(who)].model]][0]
         let r = road.at(k.s), c = cos(k.psi), s = sin(k.psi), f = r.f*c+r.r*s, rt = r.r*c-r.f*s, p = r.p+r.r*k.d+r.u*(Game.crown(k.d)+k.air); let root = M4(V4(rt,0),V4(r.u,0),V4(-f,0),V4(p,1))
-        var q = Pose.mix(.cruise,.tucked,k.tuck*0.80); q = .mix(q,.pushing(k.kick),k.push); let cv = clamp(k.steer,-1,1)*(1-k.slide)*min(1,k.v/10); q.chest.x += cv*0.09; q.pel.x += cv*0.05; q.pel.y -= abs(cv)*0.08; q.hl.y += cv*0.16; q.hr.y -= cv*0.16
-        let e0 = k.aero, sm: (Float) -> Float = { let x = clamp($0,0,1); return x*x*(3-2*x) }, bq = sm(e0*1.25), hl = simd_mix(q.hl,Pose.aero.hl,V3(repeating:sm(e0*1.3-0.12))), hr = simd_mix(q.hr,Pose.aero.hr,V3(repeating:sm(e0*1.3-0.30))); q = .mix(q,.aero,bq); let dip = sin(e0 * .pi)   // najpierw pochyla się tułów, potem ręce: w dół wzdłuż bioder i do tyłu
-        q.hl = hl+V3(0.07,-0.20,0)*dip; q.hr = hr+V3(-0.07,-0.20,0)*dip; q = .mix(q,.slide(k.dir),k.slide); q = .mix(q,.jump,k.jumpK); if who == 0 && cheer > 0 { q = .mix(q,.cheer,cheer*cheer*(3-2*cheer)) }; if k.grounded && k.gT < 0.5 && k.fall <= 0 { let c = sin(k.gT/0.5 * .pi)*(1-k.gT); q.pel.y -= 0.15*c; q.hl.y -= 0.16*c; q.hr.y -= 0.12*c }; let by = k.dir*k.slide*0.98+k.steer*0.10*(1-k.slide)
-        if k.fall > 0 { q = .mix(.sprawl,.tucked,smooth(2.0,2.4,k.fall)*(1-smooth(2.6,3.0,k.fall))); if k.fall > 2.6 { q = .mix(q,.cruise,smooth(2.6,3.05,k.fall)) } }; let o = riderBones(av,hairs[who],dt,q,boardYaw:by,footLift:k.jumpK*0.05,roll:-k.lean,wind:k.v/17,sway:k.sway,t:clock+tint*3,push:k.push,kick:k.kick,fall:min(1,k.crash*1.4),root:root); let z = k.fall > 0 ? fallen(k,o,root) : o; if let h = av.hum["head"] { let w = z.bones[h]*V4(av.pos[h],1); headAt[who] = V3(w.x,w.y,w.z)-p }; return z }
+        var q = Pose.mix(.cruise,.tucked,k.tuck*0.80); let pb = k.push*k.push*(3-2*k.push); var ex = Extra(); q = .mix(q,.push,pb); if pb > 0 { ex.d.add(.stroke(k.kick),pb); ex.nod = -0.05*pb }; let cv = clamp(k.steer,-1,1)*(1-k.slide)*min(1,k.v/10); q.chest.x += cv*0.09; q.pel.x += cv*0.05; q.pel.y -= abs(cv)*0.08; q.l[0] += cv*0.30; q.r[0] -= cv*0.30
+        let e0 = k.aero, sm: (Float) -> Float = { let x = clamp($0,0,1); return x*x*(3-2*x) }, bq = sm(e0*1.25), al = q.l+(Pose.aero.l-q.l)*sm(e0*1.3-0.12), ar = q.r+(Pose.aero.r-q.r)*sm(e0*1.3-0.30); q = .mix(q,.aero,bq)   // najpierw pochyla się tułów, potem ręce: w dół wzdłuż bioder i do tyłu
+        q.l = al; q.r = ar; q = .mix(q,.slide(k.dir),k.slide); q = .mix(q,.jump,k.jumpK); if k.joy > 0 && k.fall <= 0 { let j = k.joy*k.joy*(3-2*k.joy), b = Pose.beat(k.joyT); q = .mix(q,.win(k.joyT),j); ex.d.add(b.d,j); ex.nod += b.nod*j; ex.fist = b.fist*j; ex.lift = b.lift*j } else if k.joy < 0 && k.fall <= 0 { let j = k.joy*k.joy*(3+2*k.joy); q = .mix(q,.sad,j); ex.nod -= 0.34*j; ex.d.hy += 0.20*sin(k.joyT*2.6)*j }; if k.grounded && k.gT < 0.5 && k.fall <= 0 { let c = sin(k.gT/0.5 * .pi)*(1-k.gT); q.pel.y -= 0.15*c; q.l += arm(0.30*c,0.10*c,0.25*c,0,0); q.r += arm(0.26*c,0.05*c,0.25*c,0,0) }; let by = k.dir*k.slide*0.98+k.steer*0.10*(1-k.slide)
+        if k.fall > 0 { q = .mix(.sprawl,.tucked,smooth(2.0,2.4,k.fall)*(1-smooth(2.6,3.0,k.fall))); if k.fall > 2.6 { q = .mix(q,.cruise,smooth(2.6,3.05,k.fall)) } }; if let n = Game.poseT { q = n == "aero" ? .aero : n == "tucked" ? .tucked : n == "jump" ? .jump : n == "cheer" ? .cheer : n == "sprawl" ? .sprawl : n == "slideR" ? .slide(1) : n == "slideL" ? .slide(-1) : n.hasPrefix("p") ? .push : n.hasPrefix("w") ? .win(Float(n.dropFirst())!) : n == "sad" ? .sad : .cruise; if n.hasPrefix("p") { ex.d = .stroke(Float(n.dropFirst())!) } else if n.hasPrefix("w") { ex = Pose.beat(Float(n.dropFirst())!) } else if n == "sad" { ex.nod = -0.34 } }; let tp = Game.poseT.flatMap { $0.hasPrefix("p") ? Float($0.dropFirst()) : nil }; let o = riderBones(av,hairs[who],dt,q,boardYaw:Game.poseT == "slideR" ? 0.98 : Game.poseT == "slideL" ? -0.98 : by,footLift:k.jumpK*0.05,roll:-k.lean,wind:k.v/17,sway:k.sway,t:clock+tint*3,push:tp == nil ? 1-(1-k.push)*(1-k.push) : 1,kick:tp ?? k.kick,fall:min(1,k.crash*1.4),root:root,ex:ex); let z = k.fall > 0 ? fallen(k,o,root) : o; if let h = av.hum["head"] { let w = z.bones[h]*V4(av.pos[h],1); headAt[who] = V3(w.x,w.y,w.z)-p }; return z }
     // mina zależy od tego, co się dzieje: x mrugnięcie, y uśmiech, z śmiech, w zaskoczenie
-    func mood(_ k: Skater, _ who: Int) -> V4 { let T = clock+Float(who)*1.7, c = floor(T/2.9), h = abs(sin(c*12.9898+Float(who)*7)*43758.5).truncatingRemainder(dividingBy: 1), u = T-c*2.9-h*2.2, bl = max(0,1-abs(u-0.09)/0.09), scare = max(smooth(0,0.12,k.fall)*(1-smooth(2.2,3.0,k.fall)),min(1,k.crash*1.4)); let joy = max(smooth(0.12,0.45,k.air)*0.85,who == 0 ? cheer : 0)*(1-scare), fun = (phase == .menu ? 0.75 : 0.30+0.35*smooth(17,26,k.v))*(1-joy)*(1-scare); return V4(bl*bl*(3-2*bl)*(1-joy)*(1-scare*0.8),fun,joy,scare) }
+    func mood(_ k: Skater, _ who: Int) -> V4 { let T = clock+Float(who)*1.7, c = floor(T/2.9), h = abs(sin(c*12.9898+Float(who)*7)*43758.5).truncatingRemainder(dividingBy: 1), u = T-c*2.9-h*2.2, bl = max(0,1-abs(u-0.09)/0.09), scare = max(smooth(0,0.12,k.fall)*(1-smooth(2.2,3.0,k.fall)),min(1,k.crash*1.4)); let joy = max(smooth(0.12,0.45,k.air)*0.85,max(0,k.joy))*(1-scare), fun = (phase == .menu ? 0.75 : 0.30+0.35*smooth(17,26,k.v))*(1-joy)*(1-scare)*(1-max(0,-k.joy)); return V4(bl*bl*(3-2*bl)*(1-joy)*(1-scare*0.8),fun,joy,scare) }
 }
 
 // MARK: dźwięk syntezowany

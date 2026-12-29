@@ -1,14 +1,23 @@
 # Bryza (macOS, Apple Silicon) — Swift + Metal
 
-Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tunele, ruch uliczny i jazda bez końca, w której pory roku, dnia i pogoda płynnie przechodzą jedna w drugą.
+Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tunele, ruch uliczny i jazda bez końca, w której pory roku, dnia i pogoda płynnie przechodzą jedna w drugą. Można grać także we dwoje na jednym ekranie.
 
-*Anime-style downhill longboarding for macOS, written in Swift with a custom Metal renderer: seaside roads, cloud-filled puddles, tunnels, traffic and an endless mode where seasons, time of day and weather blend into each other.*
+*Anime-style downhill longboarding for macOS, written in Swift with a custom Metal renderer: seaside roads, cloud-filled puddles, tunnels, traffic and an endless mode where seasons, time of day and weather blend into each other. Two players can race on one split screen.*
 
 <p align="center"><img src="screenshots/zachod.jpg" width="820" alt="Zachód słońca"></p>
 <p align="center">
   <img src="screenshots/wyscig.jpg" width="32%" alt="Letnie wybrzeże">
   <img src="screenshots/tunel.jpg" width="32%" alt="Tunel">
   <img src="screenshots/wisnie.jpg" width="32%" alt="Kwitnące wiśnie">
+</p>
+<p align="center">
+  <img src="screenshots/dwoje-pionowo.jpg" width="49%" alt="Dwóch graczy obok siebie">
+  <img src="screenshots/dwoje-poziomo.jpg" width="49%" alt="Dwóch graczy, jeden nad drugim">
+</p>
+<p align="center">
+  <img src="screenshots/kamera-z-przodu.jpg" width="32%" alt="Kamera z przodu">
+  <img src="screenshots/odpychanie.jpg" width="32%" alt="Odpychanie się nogą">
+  <img src="screenshots/wygrana.jpg" width="32%" alt="Radość po wygranej">
 </p>
 <p align="center">
   <img src="screenshots/zblizenie.jpg" width="32%" alt="Zbliżenie w powtórce">
@@ -33,11 +42,13 @@ Zjazd na longboardzie w stylu anime: nadmorska droga, kałuże pełne chmur, tun
 ## Co jest w grze
 - **Wyścig** z rywalką: 5 plansz (lato, wiśnie, zima, zachód słońca, noc), 3 poziomy trudności, 3 długości trasy; każda trasa jest losowana.
 - **Jazda bez końca**: droga dobudowuje się w tle, a krajobraz zmienia się bez przeskoków. Jedziesz, dopóki starczy życia; liczy się siła uderzenia.
+- **Dwóch graczy na jednym ekranie**: podział pionowy (obok siebie) albo poziomy (jeden nad drugim); każdy ma własną kamerę, punkty i prędkość.
+- **Pięć kamer** przełączanych w trakcie jazdy: klasyczna, niska, daleka, z oczu i z przodu.
 - **Tunele i zmiany stron**: droga przecina wzgórza, a morze raz jest po prawej, raz po lewej.
 - **Świat przy drodze**: domki, sklepiki z automatami, przystanki, kapliczki, łódki, latarnie morskie i mewy; nocą świecą się okna.
 - **Pogoda**: burze z błyskawicami, krople na obiektywie, tęcza po deszczu, cienie chmur i smugi słońca zza drzew.
-- **Żywa postać**: mruga, uśmiecha się i dziwi, a kurtka łopocze na wietrze; powtórka pokazuje twarz z bliska.
-- Auta, autobusy, pikapy i skutery, roboty drogowe, skoki, ślizgi, odpychanie się nogą, filmowa powtórka i tablica rekordów.
+- **Żywa postać**: odpycha się nogą, cieszy się po wygranej, mruga i dziwi się, a kurtka łopocze na wietrze; powtórka pokazuje twarz z bliska.
+- Auta, autobusy, pikapy i skutery, roboty drogowe, skoki, ślizgi, filmowa powtórka i tablica rekordów.
 - **Mangowa kreska** (opcja): tuszowy obrys całego obrazu, cienki albo gruby.
 - **Tryb demo**: po 20 sekundach bez ruchu w menu gra jedzie sama, z różnych kamer.
 - **Lista wyników** z imionami graczy, osobna dla każdej planszy, poziomu i trasy.
@@ -58,6 +69,7 @@ Potrzebny jest Mac z Apple Silicon, macOS 14 lub nowszy i narzędzia wiersza pol
 | ↑ | rozpęd |
 | Spacja | skok |
 | Shift | ślizg w zakręcie |
+| V | zmiana kamery |
 | Esc / P | pauza |
 | R | od nowa |
 | K | mangowa kreska |
@@ -65,6 +77,18 @@ Potrzebny jest Mac z Apple Silicon, macOS 14 lub nowszy i narzędzia wiersza pol
 | F | pełny ekran |
 | Q | menu (w pauzie i po jeździe) |
 | ⌘Q | wyjście z gry |
+
+Dwóch graczy („Tryb: Dwóch graczy” w menu, wiersz niżej wybór podziału ekranu):
+
+| Działanie | Gracz 1 | Gracz 2 |
+|---|---|---|
+| skręt | A, D | ← → |
+| rozpęd | W | ↑ |
+| skok | Spacja | Enter |
+| ślizg | S lub lewy Shift | ↓ lub prawy Shift |
+| kamera | V | / |
+
+W tym trybie wyniki nie trafiają do tablicy rekordów, a klawisze R i F działają dopiero w pauzie albo po jeździe.
 
 W menu działają strzałki, Enter i mysz. W pauzie ← → zmienia obraz, a ↑ ↓ poziom efektów.
 

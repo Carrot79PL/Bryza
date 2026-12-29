@@ -52,8 +52,8 @@ final class Reel { var f: [Snap] = [], ev: [(t: Float, k: Moment, w: Float)] = [
 
 // MARK: filmowa powtórka
 struct Shot { var a, b, ev: Float; var cam: Int; var side: Float; var slow: Bool; var s0: Float = 0, h: Float = 0.7 }
-final class Show { let reel: Reel, stash: (Skater,Skater,[Car],[Cone],[Spark],Float); var shots: [Shot] = [], n = 0, t: Float = 0, rate: Float = 1, real: Float = 0, i = 0, cd: Float = 0, look = V3.zero, fresh = true
-    init?(_ g: Game) { reel = g.reel; stash = (g.me,g.rival,g.traffic.cars,g.traffic.cones,g.sparks,g.cheer); guard reel.f.count > 240, let last = reel.f.last?.t else { return nil }
+final class Show { let reel: Reel, stash: (Skater,Skater,[Car],[Cone],[Spark]); var shots: [Shot] = [], n = 0, t: Float = 0, rate: Float = 1, real: Float = 0, i = 0, cd: Float = 0, look = V3.zero, fresh = true
+    init?(_ g: Game) { reel = g.reel; stash = (g.me,g.rival,g.traffic.cars,g.traffic.cones,g.sparks); guard reel.f.count > 240, let last = reel.f.last?.t else { return nil }
         let t0 = reel.f[0].t; let fin = reel.end > 0 ? reel.end : last-1.5; var pick: [(t: Float, k: Moment, w: Float)] = []; let pool = (reel.ev+[(reel.top.0,.speed,0.55)]).filter { $0.t > max(6.5,t0+3) && ($0.t < fin-5 || $0.k == .crash) }.sorted { $0.w > $1.w }
         for e in pool where pick.count < 4 { if pick.contains(where: { abs($0.t-e.t) < 5.5 || ($0.k == e.k && pick.filter { $0.k == e.k }.count >= 2) }) { continue }; pick.append(e) }
         for q in 1...4 where pick.count < 3 { let x = t0+(fin-t0)*Float(q)/5; if x > t0+4 && x > 7 && x < fin-6 && !pick.contains(where: { abs($0.t-x) < 5.5 }) { pick.append((x,.fill,0)) } }
@@ -74,7 +74,7 @@ final class Show { let reel: Reel, stash: (Skater,Skater,[Car],[Cone],[Spark],Fl
         L(\.s,3); L(\.d); L(\.v,8); L(\.psi); L(\.air); L(\.slide); L(\.steer); L(\.tuck); L(\.push); L(\.lean); L(\.sway,2); L(\.jumpK); L(\.crash); L(\.fall); L(\.aero); L(\.rate,60); L(\.gT); L(\.aT); var d = b.spin-a.spin; if d < -1 { d += 2 * .pi }; r.spin = a.spin+d*u; var h = b.kick-a.kick; if h < -0.5 { h += 1 }; r.kick = a.kick+h*u; if r.kick >= 1 { r.kick -= 1 }; return r }
     func apply(_ g: Game) { i = reel.index(t); let A = reel.f[i], B = reel.f[i+1], u = clamp((t-A.t)/max(1e-4,B.t-A.t),0,1); g.me = Show.mix(A.me,B.me,u); g.rival = Show.mix(A.ri,B.ri,u)
         g.traffic.cars = A.cars.map { c in var c = c; if let o = B.cars.first(where: { $0.kind == c.kind && $0.col == c.col && abs($0.s-c.s) < 2 }) { c.s += (o.s-c.s)*u; c.d += (o.d-c.d)*u }; return c }
-        for k in g.traffic.cones.indices { g.traffic.cones[k].hit = false }; for (k,p,a) in A.cones where k < g.traffic.cones.count { g.traffic.cones[k].hit = true; g.traffic.cones[k].p = p; g.traffic.cones[k].ang = a }; g.cheer = reel.end > 0 && t > reel.end && !g.out ? min(1,(t-reel.end)*0.9) : 0 }
+        for k in g.traffic.cones.indices { g.traffic.cones[k].hit = false }; for (k,p,a) in A.cones where k < g.traffic.cones.count { g.traffic.cones[k].hit = true; g.traffic.cones[k].p = p; g.traffic.cones[k].ang = a } }
     func move(_ g: Game, _ dt: Float, _ snd: Bool) { let j = i; t += dt; g.clock += dt; g.fly(dt); apply(g); if i > j { for q in j+1...i { g.sparks += reel.f[q].sp; if snd { for k in reel.f[q].snd where k != "go" && k != "beep" { g.sfx?(k) } } } } }
     func cut(_ g: Game) { let x = shots[n]; g.sparks = []; g.hairs = [HairState(),HairState()]; t = max(reel.f[0].t,x.a-0.7); apply(g); while t < x.a { move(g,1/60,false); _ = g.pose(g.me,0,1/60); _ = g.pose(g.rival,1,1/60) }; fresh = true; g.camCut = true }
     func step(_ g: Game, _ dt: Float) { real += dt; let x = shots[n]; rate = x.slow ? 0.30+0.70*smooth(0.30,1.0,abs(t-x.ev-0.10)) : 1; move(g,dt*rate,true); if t >= x.b { if n+1 < shots.count { n += 1; cut(g) } else { g.endShow() } } }
@@ -92,5 +92,5 @@ final class Show { let reel: Reel, stash: (Skater,Skater,[Car],[Cone],[Spark],Fl
 extension Game {
     func fly(_ dt: Float) { for k in sparks.indices { sparks[k].life += dt; sparks[k].v.y -= (sparks[k].c.w > 0.5 ? 9.5 : -0.3)*dt; sparks[k].v *= 1-dt*1.2; sparks[k].p += sparks[k].v*dt }; sparks.removeAll { $0.life > $0.max } }
     func startShow() { if show != nil || phase != .finish { return }; shown = true; slowT = 0; shake = 0; show = Show(self) }
-    func endShow() { guard let x = show else { return }; (me,rival,traffic.cars,traffic.cones,sparks,cheer) = x.stash; hairs = [HairState(),HairState()]; show = nil; camCut = true }
+    func endShow() { guard let x = show else { return }; (me,rival,traffic.cars,traffic.cones,sparks) = x.stash; hairs = [HairState(),HairState()]; show = nil; camCut = true }
 }

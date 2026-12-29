@@ -8,7 +8,7 @@ struct Puff{float4 a; float4 n; float4 c;};    // az, el, promień, głębia ; n
 struct Part{float4 ps; float4 c; float4 v;};
 struct Blade{packed_float3 p; uint k;};
 struct Theme{float4 sky0,sky1,sky2,sky3,cl0,cl1,cl2,g0,g1,g2,g3,f0,f1,f2,f3,f4,sea0,sea1,sea2,sea3,sunC,amb,fogC,mtn,misc;};
-struct Frame{float4x4 vp; float4x4 svp; float4 cam; float4 R; float4 U; float4 F; float4 sun; float4 plane; float4 misc; float4 grid; float4x4 pvp; float4 rider; Theme th; float4x4 csvp[2]; float4 tA,tF,tB,tG; float4 fx,fx2; float4 q; float4 q2;};   // q = miękkie cienie, mgła świetlna, próbki rozmycia, próbki smug   // tA = wlot tunelu (w: droga), tF = kierunek (w: długość), tB = wylot (w: czy jest), tG = kierunek (w: droga)
+struct Frame{float4x4 vp; float4x4 svp; float4 cam; float4 R; float4 U; float4 F; float4 sun; float4 plane; float4 misc; float4 grid; float4x4 pvp; float4 rider; Theme th; float4x4 csvp[2]; float4 tA,tF,tB,tG; float4 fx,fx2; float4 q; float4 q2; float4 bd[2];};   // q = miękkie cienie, mgła świetlna, próbki rozmycia, próbki smug   // tA = wlot tunelu (w: droga), tF = kierunek (w: długość), tB = wylot (w: czy jest), tG = kierunek (w: droga)
 struct VO{float4 pos [[position]]; float3 w; float3 n; float4 c; float2 uv; float3 b; float3 t;};
 constexpr sampler rep(filter::linear, mip_filter::linear, address::repeat, max_anisotropy(8));
 constexpr sampler cla(filter::linear, address::clamp_to_edge);
@@ -149,7 +149,7 @@ fragment float4 skyF(SO i [[stage_in]], constant Frame& f [[buffer(1)]], TEX){ S
 // ---------- geometria ----------
 vertex VO meshV(uint v [[vertex_id]], const device Vtx* V [[buffer(0)]], constant Frame& f [[buffer(1)]], constant float4x4& M [[buffer(2)]]){
   Vtx a=V[v]; VO o; float3 ap=float3(a.p); float ca=a.c[3], T=f.cam.w; if(ca>5.5&&ca<6.5){ float ph=a.uv[0]; ap.y+=sin(T*.9+ph*3)*.22+sin(T*.55+ph+ap.x*.05)*.16; }
-  if(ca>6.5){ float3 l=float3(a.n); float ph=a.uv[0],R=a.uv[1],an=T*(5.5/R)+ph; float gl=smoothstep(-.2,.5,sin(T*.7+ph*5)); l.y+=abs(l.x)*(sin(T*8+ph*9)*.55*gl+.22); float3 fw=float3(-sin(an),0,cos(an)),rt=float3(cos(an),0,sin(an)); ap+=rt*R+fw*(-l.z)+rt*l.x*.94+float3(0,l.y+l.x*.30+sin(T*.5+ph)*1.2,0); }
+  if(ca>6.5&&ca<7.5){ float3 l=float3(a.n); float ph=a.uv[0],R=a.uv[1],an=T*(5.5/R)+ph; float gl=smoothstep(-.2,.5,sin(T*.7+ph*5)); l.y+=abs(l.x)*(sin(T*8+ph*9)*.55*gl+.22); float3 fw=float3(-sin(an),0,cos(an)),rt=float3(cos(an),0,sin(an)); ap+=rt*R+fw*(-l.z)+rt*l.x*.94+float3(0,l.y+l.x*.30+sin(T*.5+ph)*1.2,0); }
   float4 w=M*float4(ap,1); o.w=w.xyz; o.n=(M*float4(float3(a.n),0)).xyz; o.c=float4(a.c); o.uv=float2(a.uv); o.b=float3(a.p); o.t=0; o.pos=f.vp*w; return o; }
 // wiatr: całe drzewo ugina się z wysokością, a podmuchy wędrują po zboczu
 static float2 windB(float y, float3 b, float ph, float sp, float T){ float g=.5+.5*sin(T*.55-dot(b.xz,float2(.035,.022))); g*=g; return float2(.9,.45)*(y*y/90)*(sp>3.5?.62:.24)*(.35+g)*(.55+sin(T*1.25+ph)*.75+sin(T*2.9+ph*2)*.18); }
@@ -157,7 +157,7 @@ vertex VO instV(uint v [[vertex_id]], uint i [[instance_id]], const device Vtx* 
   Vtx a=V[v]; Inst t=I[i]; float s=sin(t.rt.x),c=cos(t.rt.x); float3 p=float3(a.p),n=float3(a.n);
   p=float3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)*t.ps.w; n=float3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);
   VO o; o.w=p+t.ps.xyz; o.w.xz+=windB(max(p.y,0.0),t.ps.xyz,t.rt.z,t.rt.y,f.cam.w); float sw=sin(f.cam.w*2.1+t.rt.z+o.w.x*.3)*a.uv.x; o.w.xz+=sw*float2(.10,.05);
-  o.n=n; o.c=float4(a.c); o.c.rgb*=.85+.3*t.rt.y; o.uv=float2(a.uv); o.b=float3(a.p); o.t=0; o.pos=f.vp*float4(o.w,1); return o; }
+  o.n=n; o.c=float4(a.c); float sp=floor(t.rt.y*.5); o.c.rgb*=.85+.3*(t.rt.y-sp*2); if(sp>1.5) o.c.rgb=mix(o.c.rgb,float3(dot(o.c.rgb,float3(.3,.59,.11)))*float3(.86,.92,1.04)+.10,.85*f.th.mtn.w); o.uv=float2(a.uv); o.b=float3(a.p); o.t=0; o.pos=f.vp*float4(o.w,1); return o; }
 // listki: kafle zwrócone do kamery, normalne z kęp
 vertex VO leafV(uint v [[vertex_id]], uint i [[instance_id]], const device Vtx* V [[buffer(0)]], constant Frame& f [[buffer(1)]], const device Inst* I [[buffer(2)]]){
   Vtx a=V[v]; Inst t=I[i]; float s=sin(t.rt.x),c=cos(t.rt.x); float3 p=float3(a.p),n=float3(a.n);
@@ -177,11 +177,11 @@ vertex VO skinV(uint v [[vertex_id]], const device SVtx* V [[buffer(0)]], consta
 vertex VO skinOV(uint v [[vertex_id]], const device SVtx* V [[buffer(0)]], constant Frame& f [[buffer(1)]], constant float4x4* B [[buffer(2)]], constant float4* mq [[buffer(5)]], const device packed_float3* mD [[buffer(6)]]){
   float3 raw=float3(V[v].p); SVtx a=live(V[v],v,mD,mq,f.cam.w); float3 n; float4 p=skinP(a,B,n); float3 d=p.xyz-f.cam.xyz; float L=length(d); p.xyz+=normalize(n)*(.0009+L*.00095*min(1.0,length(f.U.xyz)/.72))+d/L*.030; VO o; o.w=p.xyz;o.n=n;o.c=float4(a.c);o.uv=float2(a.c.x,a.c.y);o.b=raw;o.t=0;o.pos=a.c.z>3.5&&a.c.z<4.5?float4(0,0,-1,1):f.vp*p; return o; }
 vertex VO carV(uint v [[vertex_id]], const device Vtx* V [[buffer(0)]], constant Frame& f [[buffer(1)]], constant float4x4& M [[buffer(2)]], constant float4& tint [[buffer(4)]]){
-  Vtx a=V[v]; VO o; float3 lp=float3(a.p),ln=float3(a.n); bool wh=tint.z>6&&abs(lp.x)>.075&&lp.y<.093; if(wh){ float zc=lp.z<0?-.29:.29,s=sin(tint.x),c=cos(tint.x); float2 q=float2(lp.y-.045,lp.z-zc); lp.y=.045+q.x*c-q.y*s; lp.z=zc+q.x*s+q.y*c; ln=float3(ln.x,ln.y*c-ln.z*s,ln.y*s+ln.z*c); }
+  Vtx a=V[v]; VO o; float3 lp=float3(a.p),ln=float3(a.n); bool wh=tint.z>6&&abs(a.c.w-57)<.5; if(wh){ float zc=lp.z<0?-.29:.29,s=sin(tint.x),c=cos(tint.x); float2 q=float2(lp.y-.045,lp.z-zc); lp.y=.045+q.x*c-q.y*s; lp.z=zc+q.x*s+q.y*c; ln=float3(ln.x,ln.y*c-ln.z*s,ln.y*s+ln.z*c); }
   float4 w=M*float4(lp,1); o.w=w.xyz;o.n=(M*float4(ln,0)).xyz;o.c=float4(a.c); if(wh) o.c.w=58+tint.y; if(abs(a.c.w-61)<.5) o.c.rgb=tint.rgb; if(abs(a.c.w-65)<.5) o.c=float4(mix(tint.rgb,float3(.97),.60),64); o.uv=0;o.b=float3(a.p);o.t=0;o.pos=f.vp*w; return o; }
 vertex VO carOV(uint v [[vertex_id]], const device Vtx* V [[buffer(0)]], constant Frame& f [[buffer(1)]], constant float4x4& M [[buffer(2)]], constant float4& tint [[buffer(4)]]){
   Vtx a=V[v]; VO o; float3 ap=float3(a.p); float ca=a.c[3], T=f.cam.w; if(ca>5.5&&ca<6.5){ float ph=a.uv[0]; ap.y+=sin(T*.9+ph*3)*.22+sin(T*.55+ph+ap.x*.05)*.16; }
-  if(ca>6.5){ float3 l=float3(a.n); float ph=a.uv[0],R=a.uv[1],an=T*(5.5/R)+ph; float gl=smoothstep(-.2,.5,sin(T*.7+ph*5)); l.y+=abs(l.x)*(sin(T*8+ph*9)*.55*gl+.22); float3 fw=float3(-sin(an),0,cos(an)),rt=float3(cos(an),0,sin(an)); ap+=rt*R+fw*(-l.z)+rt*l.x*.94+float3(0,l.y+l.x*.30+sin(T*.5+ph)*1.2,0); }
+  if(ca>6.5&&ca<7.5){ float3 l=float3(a.n); float ph=a.uv[0],R=a.uv[1],an=T*(5.5/R)+ph; float gl=smoothstep(-.2,.5,sin(T*.7+ph*5)); l.y+=abs(l.x)*(sin(T*8+ph*9)*.55*gl+.22); float3 fw=float3(-sin(an),0,cos(an)),rt=float3(cos(an),0,sin(an)); ap+=rt*R+fw*(-l.z)+rt*l.x*.94+float3(0,l.y+l.x*.30+sin(T*.5+ph)*1.2,0); }
   float4 w=M*float4(ap,1); float3 n=(M*float4(float3(a.n),0)).xyz,d=w.xyz-f.cam.xyz; float L=length(d); float o1=.002+L*.0011*min(1.0,length(f.U.xyz)/.72), nd=dot(n,d/L); w.xyz+=n*o1+d/L*(tint.w*.10+(nd<0?o1/max(-nd,.02):0.0)); o.w=w.xyz;o.n=n;o.c=0;o.uv=0;o.b=float3(9);o.t=0;o.pos=f.vp*w; return o; }
 vertex VO wireV(uint v [[vertex_id]], const device Vtx* V [[buffer(0)]], constant Frame& f [[buffer(1)]]){
   Vtx a=V[v]; float3 w=float3(a.p), d=w-f.cam.xyz; float L=length(d); float3 s=normalize(cross(float3(a.n),d)); w+=s*a.uv.x*max(.014,L*.00045*min(1.0,length(f.U.xyz)/.72));
@@ -230,6 +230,10 @@ fragment float4 grassF(VO i [[stage_in]], constant Frame& f [[buffer(1)]], TEX){
   float tr=pow(saturate(dot(-V,f.sun.xyz)*.5+.5),3.0)*i.uv.x; c+=i.c.rgb*float3(1.0,1.05,.30)*tr*sh*.75;      // światło przez źdźbła
   c+=pow(1-saturate(dot(n,V)),4.0)*i.uv.x*.07*sh; return float4(fog(c,i.w,f),.88); }
 
+// styk deski z asfaltem: ciemna plama pod każdym kołem i miękkie zacienienie pod blatem, niezależne od słońca; bd = (droga, bok, obrót, wysokość lub <0 = brak)
+static float boardAO(float d, float s, constant Frame& f, thread float& near){ float o=1; near=0; for(int j=0;j<2;j++){ float4 b=f.bd[j]; if(b.w<-.5) continue; float2 v=float2(d-b.y,s-b.x); if(dot(v,v)>1.2) continue; float c=cos(b.z), n=sin(b.z); float2 l=float2(v.x*c-v.y*n,v.x*n+v.y*c), a=abs(l); float up=1/(1+b.w*b.w*60), wd=1+b.w*3;
+  float2 q=max(a-float2(.055,.36),0.0); float dk=exp(-dot(q,q)/(.0085*wd*wd)), wl=0; float2 w=max(abs(a-float2(.100,.29))-float2(.022,.012),0.0); wl=exp(-dot(w,w)/(.00075*wd*wd));
+  o*=1-up*(.42*dk+.66*wl*(1-.5*dk)); near=max(near,up*exp(-dot(q,q)/.05)); } return o; }
 fragment float4 roadF(VO i [[stage_in]], constant Frame& f [[buffer(1)]], TEX, texture2d<float> refl [[texture(3)]], texture2d<float> paint [[texture(8)]]){ Sky sky{skyA,skyB,f.th.sky2.w};
   float d=i.uv.x, s=i.uv.y; float3 n=normalize(i.n); float ch=charSoft(i.w,i.pos.xy,f,shadow), sh=softBig(i.w,i.pos.xy,f,shadow)*ch, cs=cloudShadow(i.w,f.cam.w,noise); float3 V=normalize(f.cam.xyz-i.w); float dist=length(f.cam.xyz-i.w);
   float fi=noise.sample(rep,float2(d,s)/1.7).r, la=noise.sample(rep,float2(d/14,s/60)).r, st=noise.sample(rep,float2(d/2.6,s/75)).g, sp=noise.sample(rep,float2(d,s)/.55).a;
@@ -248,15 +252,15 @@ fragment float4 roadF(VO i [[stage_in]], constant Frame& f [[buffer(1)]], TEX, t
   float wet=smoothstep(.930,.955,wv), damp=max(smoothstep(.865,.945,wv),f.th.sky1.w*(.60+.28*smoothstep(.35,.65,pe)));
   float cvs=f.tB.w*smoothstep(0.0,9.0,s-f.tA.w)*smoothstep(0.0,9.0,f.tG.w-s); wet*=1-cvs; damp*=1-cvs; float3 tl=tunL(s-f.tA.w,f.tF.w,f), dry=a;
   a*=1-.40*damp*(1-.75*f.th.amb.w*f.th.sky1.w); rough=mix(rough,.24,damp*.85); { float3 am=f.th.amb.rgb*float3(.50,.54,.74)*(1-.38*f.th.amb.w); float l=sh*(.55+.45*cs); a=a*float3(.88,.93,.905)*(am+(f.th.sunC.rgb*1.10-float3(.50,.54,.74)*.92)*f.th.sunC.w*l*1.0); } a=mix(a,dry*tl*1.05,cvs);
-  float t=f.cam.w; float2 rp=float2(noise.sample(rep,i.w.xz/1.9002375+t*.03).r-.5,noise.sample(rep,i.w.xz/1.3001083-t*.04).g-.5);
+  float nr, ao=boardAO(d,s,f,nr), t=f.cam.w; float2 rp=float2(noise.sample(rep,i.w.xz/1.9002375+t*.03).r-.5,noise.sample(rep,i.w.xz/1.3001083-t*.04).g-.5);
   float rs0=f.rider.x-s, rd0=d-f.rider.y, wk=smoothstep(.10,.55,rs0)*exp(-max(rs0,0.0)*.16)*smoothstep(3.0,9.0,f.rider.z)*f.rider.w; float vee=abs(rd0)-.10-max(rs0,0.0)*.17; rp+=float2(sin(vee*24),cos(vee*19+rs0*3))*wk*smoothstep(1.1,.0,abs(vee))*.9; float wfoam=wk*smoothstep(.16,.0,abs(vee)+(fi-.5)*.22)*wet;
   float drop=0; if(f.th.sky0.w>.01&&f.th.cl1.w<.5){ float2 rc=float2(d,s)/.40,ci=floor(rc),cf=fract(rc)-.5; float3 h=fract(sin(float3(dot(ci,float2(127.1,311.7)),dot(ci,float2(269.5,183.3)),dot(ci,float2(419.2,371.9))))*43758.5453); float ph=fract(t*1.7+h.x); float2 dl=cf-(h.yz-.5)*.45; float L=length(dl);
     drop=smoothstep(.055,.0,abs(L-ph*.30))*(1-ph)*step(h.y,f.th.sky0.w*.85)*smoothstep(26.0,9.0,dist); rp+=dl/max(L,.02)*drop*1.3; }   // kręgi od kropel
-  drop*=1-cvs; float2 suv=i.pos.xy/f.misc.zw; float amp=.030/(1+dist*.10);
+  drop*=1-cvs; rp*=1-.80*nr; float2 suv=i.pos.xy/f.misc.zw; float amp=.030/(1+dist*.10);
   rp+=(m.xy-.5)*.5*(1-wet); constexpr sampler rs(filter::linear,mip_filter::linear,address::clamp_to_edge); float3 pr=refl.sample(rs,suv+rp*float2(amp,amp*1.5),level(mix(3.2,.0,wet)+wet*(1-smoothstep(.955,1.02,wv))*1.2)).rgb;
   float3 rd=reflect(-V,normalize(n+float3(rp.x,0,rp.y)*.02)); rd.y=max(rd.y,.01);
   float3 sr=envAt(rd,mix(4.0,.5,wet),t,sky);
-  float err=abs(dot(f.plane.xyz,i.w)+f.plane.w); float3 r=mix(pr,sr,smoothstep(.35,1.3,err));
+  float err=abs(dot(f.plane.xyz,i.w)+f.plane.w); float3 r=mix(pr,sr,smoothstep(.35,1.3,err))*mix(.74,1.0,ch);
   float fr=.42+.58*pow(1-saturate(dot(n,V)),2.0);
   float3 wc=mix(a*.62,r*float3(.90,.95,1.0),fr*.94);
   float yl=1-smoothstep(.085,.085+aa,abs(d)); wc=mix(wc,float3(.93,.70,.22),yl*.55); wc+=ggx(normalize(n+float3(rp.x,0,rp.y)*.10),V,f.sun.xyz,.10)*sh*cs*float3(.10,.09,.075); a=mix(a,wc,wet); a=mix(a,mix(a,r,fr*.30),damp*(1-wet));
@@ -264,7 +268,7 @@ fragment float4 roadF(VO i [[stage_in]], constant Frame& f [[buffer(1)]], TEX, t
   a+=drop*(.07+.13*wet)*f.th.sky0.rgb;
   if(f.th.misc.w>.02){ float sn=f.th.misc.w*smoothstep(.50,.62,noise.sample(rep,float2(d/5,s/16)).r+smoothstep(2.6,4.9,abs(d))*.30-.10)*(1-wet)*(1-cvs); a=mix(a,pbr(float3(.90,.94,1),rn,V,sh*cs,.8,.8,.03,1,f,sky),sn*.85); }
   float k=smoothstep(edge-.06,edge+.06,abs(d));
-  g=mix(g,float3(.47,.48,.54)*(.9+.2*fi)*tl*(1-.45*smoothstep(.12,.04,abs(ad-5.0))),cvs); return float4(fog(mix(a,g,k),i.w,f),ch);   // cień jedzie z postacią, więc nie rozmywa się jak droga
+  g=mix(g,float3(.47,.48,.54)*(.9+.2*fi)*tl*(1-.45*smoothstep(.12,.04,abs(ad-5.0))),cvs); return float4(fog(mix(a,g,k)*mix(float3(1),float3(.96,.98,1.10),1-ao)*ao,i.w,f),min(ch,ao));   // cień jedzie z postacią, więc nie rozmywa się jak droga
 }
 fragment float4 seaF(VO i [[stage_in]], constant Frame& f [[buffer(1)]], TEX, texture2d<float> hgt [[texture(5)]]){ Sky sky{skyA,skyB,f.th.sky2.w};
   float t=f.cam.w; float3 w=i.w; float dist=length(w-f.cam.xyz); float3 V=normalize(f.cam.xyz-w);
@@ -311,7 +315,7 @@ static float4 leafCol(VO i, constant Frame& f, texture2d<float> noise, depth2d<f
   float3 c=mix(f.th.f0.rgb,f.th.f1.rgb,smoothstep(.0,.08,l));
   c=mix(c,f.th.f2.rgb,smoothstep(.24,.30,l)); c=mix(c,f.th.f3.rgb,smoothstep(.50,.56,l)); c=mix(c,f.th.f4.rgb,smoothstep(.73,.78,l)); c*=mix(float3(1),f.th.sunC.rgb,.6)*(1-.25*f.th.amb.w);
   float3 V=normalize(f.cam.xyz-i.w); c+=f.th.f3.rgb*pow(saturate(dot(-V,f.sun.xyz)*.5+.5),2.5)*(1-abs(l-.45))*(.35+.65*sh)*(.4+.6*i.c.z)*.55; c*=.80+.20*smoothstep(.0,.45,i.c.y);
-  if(sp>.5){ float g=dot(c,float3(.3,.59,.11)); float3 ev=sp<1.5?float3(.50,1.08,.74)*g*.86:float3(.88,1.16,.42)*g*1.04; c=mix(c,ev,.80*(1-.75*smoothstep(.70,.80,l)*step(.6,f.th.f4.b))); }
+  if(sp>.5){ float g=dot(c,float3(.3,.59,.11)); float3 ev=sp<1.5?float3(.50,1.08,.74)*g*.86:float3(.88,1.16,.42)*g*1.04; c=mix(c,ev,.80*(1-.75*smoothstep(.70,.80,l)*step(.6,f.th.f4.b))*(1-.94*f.th.mtn.w)); }
   c*=mix(float3(.86,.95,1.08),float3(1.12,1.04,.86),i.c.w);
   return float4(fog(c,i.w,f),a);
 }

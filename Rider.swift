@@ -50,21 +50,27 @@ enum Board {
             m.quad(V3(-w(a),y(a),za),V3(w(a),y(a),za),V3(w(b),y(b),zb),V3(-w(b),y(b),zb),up, abs(a) < 0.09 ? V4(1,0.93,0.80,60) : k % 2 == 0 ? org : grip); let th: Float = 0.016
             m.quad(V3(-w(a),y(a)-th,za),V3(w(a),y(a)-th,za),V3(w(b),y(b)-th,zb),V3(-w(b),y(b)-th,zb),-up,dk); for s: Float in [-1,1] { m.quad(V3(s*w(a),y(a),za),V3(s*w(b),y(b),zb),V3(s*w(b),y(b)-th,zb),V3(s*w(a),y(a)-th,za),V3(s,0,0),dk) } }
         let deck = m; m = Mesh(); for z: Float in [-0.29,0.29] { m.box(V3(0,0.085,z),V3(0.035,0,0),V3(0,0.026,0),V3(0,0,0.03),V4(0.70,0.76,0.86,60)); m.tube(V3(-0.10,0.052,z),V3(0.10,0.052,z),0.014,0.014,V4(0.70,0.76,0.86,60))
-            for s: Float in [-1,1] { m.tube(V3(s*0.075,0.045,z),V3(s*0.125,0.045,z),0.045,0.045,V4(0.86,0.24,0.55,60),seg:16,cap:true); m.tube(V3(s*0.1255,0.045,z),V3(s*0.129,0.045,z),0.018,0.018,V4(1,0.9,0.7,60),seg:10,cap:true) } }; return (deck,m) }
+            let pk = V4(0.88,0.24,0.55,57), hub = V4(1,0.9,0.7,57); for s: Float in [-1,1] { func q(_ a: Float, _ b: Float, _ ra: Float, _ rb: Float, _ c: V4, _ cap: Bool = false) { m.tube(V3(s*a,0.045,z),V3(s*b,0.045,z),ra,rb,c,seg:20,cap:cap) }
+                q(0.0745,0.075,0.012,0.036,pk); q(0.075,0.081,0.036,0.045,pk); q(0.081,0.119,0.045,0.045,pk); q(0.119,0.125,0.045,0.037,pk,true); q(0.1252,0.129,0.018,0.015,hub,true) } }; return (deck,m) }
 }
 
 // MARK: poza i kinematyka
-struct Pose { var pel, chest, hl, hr: V3; var py, cy, hy, tuck: Float
-    static func mix(_ a: Pose, _ b: Pose, _ t: Float) -> Pose { let q = V3(repeating: t); return Pose(pel: simd_mix(a.pel,b.pel,q), chest: simd_mix(a.chest,b.chest,q), hl: simd_mix(a.hl,b.hl,q), hr: simd_mix(a.hr,b.hr,q), py: mixf(a.py,b.py,t), cy: mixf(a.cy,b.cy,t), hy: mixf(a.hy,b.hy,t), tuck: mixf(a.tuck,b.tuck,t)) }
-    static let cruise = Pose(pel: V3(0,0.905,0.02), chest: V3(0.01,0.42,-0.08), hl: V3(-0.47,-0.13,-0.16), hr: V3(0.47,-0.10,0.12), py: 0.75, cy: 0.30, hy: 0.05, tuck: 0)
-    static let tucked = Pose(pel: V3(0,0.73,0.12), chest: V3(0.02,0.29,-0.31), hl: V3(-0.24,-0.20,0.33), hr: V3(0.27,-0.20,0.34), py: 0.55, cy: 0.12, hy: 0, tuck: 1)
-    static let jump = Pose(pel: V3(0,0.82,0.02), chest: V3(0,0.38,-0.13), hl: V3(-0.50,0.22,-0.12), hr: V3(0.50,0.26,0.10), py: 0.7, cy: 0.2, hy: 0, tuck: 0.3)
-    static let push = Pose(pel: V3(0,0.90,-0.08), chest: V3(0,0.38,-0.20), hl: V3(-0.36,-0.16,-0.34), hr: V3(0.38,-0.18,0.30), py: 0.2, cy: 0.05, hy: 0, tuck: 0)
-    static let aero = Pose(pel: V3(0,0.75,0.13), chest: V3(0.02,0.16,-0.42), hl: V3(-0.13,-0.20,0.46), hr: V3(0.13,-0.20,0.46), py: 0.42, cy: 0.05, hy: 0, tuck: 1)   // ręce za siebie
-    static let sprawl = Pose(pel: V3(0,0.86,0.02), chest: V3(0.02,0.42,0.03), hl: V3(-0.50,0.26,-0.12), hr: V3(0.52,-0.12,-0.10), py: 0.35, cy: 0.1, hy: 0.35, tuck: 0)
-    static let cheer = Pose(pel: V3(0,0.915,0.0), chest: V3(0,0.44,0.02), hl: V3(-0.30,0.62,-0.04), hr: V3(0.30,0.62,-0.04), py: 0.6, cy: 0.1, hy: 0, tuck: 0)
-    static func slide(_ s: Float) -> Pose { s > 0 ? Pose(pel: V3(0.20,0.62,0.10), chest: V3(0.27,0.27,-0.12), hl: V3(-0.44,0.28,-0.10), hr: V3(0.33,-0.46,0.05), py: 1.2, cy: 0.75, hy: 0.15, tuck: 0.2)
-        : Pose(pel: V3(-0.24,0.60,0.12), chest: V3(-0.24,0.30,-0.12), hl: V3(-0.33,-0.46,0.08), hr: V3(0.44,0.28,-0.02), py: 0.25, cy: 0.0, hy: -0.12, tuck: 0.2) }
+// ręka opisana jak w anatomii: ab = odwiedzenie w bok, fl = zgięcie w przód (ujemne = do tyłu), el = zgięcie łokcia, ro = obrót ramienia do środka, pr = obrót przedramienia dłonią w dół
+typealias Arm = SIMD8<Float>
+func arm(_ ab: Float, _ fl: Float, _ el: Float, _ ro: Float, _ pr: Float) -> Arm { Arm(ab,fl,el,ro,pr,0,0,0) }
+let armLo = Arm(0.14,-0.85,0.12,-0.45,-0.5,0,0,0), armHi = Arm(1.75,2.75,2.30,1.15,1.35,0,0,0)     // zakres ruchu człowieka
+struct Pose { var pel, chest: V3; var l, r: Arm; var py, cy, hy, tuck: Float
+    static func mix(_ a: Pose, _ b: Pose, _ t: Float) -> Pose { let q = V3(repeating: t); return Pose(pel: simd_mix(a.pel,b.pel,q), chest: simd_mix(a.chest,b.chest,q), l: a.l+(b.l-a.l)*t, r: a.r+(b.r-a.r)*t, py: mixf(a.py,b.py,t), cy: mixf(a.cy,b.cy,t), hy: mixf(a.hy,b.hy,t), tuck: mixf(a.tuck,b.tuck,t)) }
+    static let cruise = Pose(pel: V3(0,0.905,0.02), chest: V3(0.01,0.42,-0.06), l: arm(0.62,0.30,0.55,0.15,0.90), r: arm(0.70,-0.10,0.50,0.10,0.90), py: 0.75, cy: 0.30, hy: 0.05, tuck: 0)
+    static let tucked = Pose(pel: V3(0,0.75,0.10), chest: V3(0.02,0.31,-0.29), l: arm(0.36,0.10,0.62,0.18,0.70), r: arm(0.42,-0.22,0.55,0.12,0.70), py: 0.55, cy: 0.15, hy: 0, tuck: 1)
+    static let jump = Pose(pel: V3(0,0.82,0.02), chest: V3(0,0.38,-0.13), l: arm(1.05,0.28,0.60,0.05,1.0), r: arm(1.12,0.05,0.55,0.05,1.0), py: 0.7, cy: 0.2, hy: 0, tuck: 0.3)
+    static let push = Pose(pel: V3(-0.01,0.885,-0.12), chest: V3(0,0.37,-0.20), l: arm(0.24,0.05,0.72,0.20,0.35), r: arm(0.24,0.05,0.72,0.20,0.35), py: 0.15, cy: 0.03, hy: 0, tuck: 0)
+    static let aero = Pose(pel: V3(0,0.75,0.13), chest: V3(0.02,0.16,-0.42), l: arm(0.18,0.03,0.16,0.12,0.30), r: arm(0.18,0.03,0.16,0.12,0.30), py: 0.42, cy: 0.05, hy: 0, tuck: 1)   // ręce wzdłuż tułowia, za siebie
+    static let sprawl = Pose(pel: V3(0,0.86,0.02), chest: V3(0.02,0.42,0.03), l: arm(1.20,0.45,0.60,0,0.9), r: arm(0.75,0.60,0.70,0.10,0.9), py: 0.35, cy: 0.1, hy: 0.35, tuck: 0)
+    static let cheer = Pose(pel: V3(0,0.915,0.0), chest: V3(0,0.44,0.02), l: arm(0.50,2.50,0.30,0,0.2), r: arm(0.50,2.50,0.30,0,0.2), py: 0.6, cy: 0.1, hy: 0, tuck: 0)
+    static let sad = Pose(pel: V3(0,0.875,0.03), chest: V3(0,0.40,-0.15), l: arm(0.16,0.12,0.22,0.10,0.2), r: arm(0.16,0.12,0.22,0.10,0.2), py: 0.6, cy: 0.35, hy: 0.15, tuck: 0)
+    static func slide(_ s: Float) -> Pose { s > 0 ? Pose(pel: V3(0.20,0.62,0.10), chest: V3(0.27,0.27,-0.12), l: arm(1.30,0.20,0.50,0.05,1.0), r: arm(0.92,0.12,0.24,0,1.2), py: 1.2, cy: 0.75, hy: 0.15, tuck: 0.2)
+        : Pose(pel: V3(-0.24,0.60,0.12), chest: V3(-0.24,0.30,-0.12), l: arm(0.92,0.15,0.24,0,1.2), r: arm(1.30,0.10,0.50,0.05,1.0), py: 0.25, cy: 0.0, hy: -0.12, tuck: 0.2) }
 }
 func ydir(_ a: Float) -> V3 { V3(sin(a),0,-cos(a)) }
 func basis(_ y: V3, _ ref: V3) -> float3x3 { let a = norm(y), z = norm(ref-a*dot(ref,a)), x = cross(a,z); return float3x3(x,a,z) }
@@ -73,44 +79,59 @@ func ik(_ a: V3, _ t: V3, _ l1: Float, _ l2: Float, _ pole: V3) -> (V3, V3) { va
 func rotF(_ a: V3, _ b: V3) -> float3x3 { let c = dot(a,b), v = cross(a,b); if c < -0.999 { return matrix_identity_float3x3 }; let k = 1/(1+c); return float3x3(V3(v.x*v.x*k+c,v.x*v.y*k+v.z,v.x*v.z*k-v.y),V3(v.x*v.y*k-v.z,v.y*v.y*k+c,v.y*v.z*k+v.x),V3(v.x*v.z*k+v.y,v.y*v.z*k-v.x,v.z*v.z*k+c)) }
 func upF(_ up: V3, _ f: V3) -> float3x3 { let u = norm(up), b = -norm(f-u*dot(f,u)); return float3x3(cross(u,b),u,b) }      // kolumny: prawo, góra, tył
 func axR(_ a: V3, _ t: Float) -> float3x3 { float3x3(simd_quatf(angle: t, axis: a)) }
-// bezwładność ciała: tułów prowadzi, ręce podążają po łuku wokół barku, każda trochę inaczej
-struct ArmState { var d = V3(0,-1,0), w = V3.zero, r: Float = 0.4, vr: Float = 0, pole = V3(0,-1,0), wp: Float = 0, ok = false
-    mutating func go(_ td: V3, _ tr: Float, _ tp: V3, _ dt: Float, _ om: Float) { if !ok { d = td; r = tr; pole = tp; ok = true; return }; if dt <= 0 { return }; let n = max(1,Int((dt*120).rounded(.up))), h = dt/Float(n)
-        for _ in 0..<n { let c = cross(d,td), s = length(c), an = atan2(s,dot(d,td)); let e = s > 1e-5 ? c/s*an : .zero; w += (e*om*om-w*(2*0.82*om))*h; let l = length(w); if l > 11 { w *= 11/l }; d = norm(d+cross(w,d)*h); vr += ((tr-r)*om*om-vr*2*om)*h; r += vr*h; let pp = pole-d*dot(pole,d), pl = length(pp); if pl > 1e-3 { pole = pp/pl }   // łokieć obraca się wokół osi ręki z bezwładnością, nigdy nie przeskakuje
-            let q = tp-d*dot(tp,d), m = length(q); var f: Float = 0; if m > 1e-3 { let g = q/m; f = atan2(dot(cross(pole,g),d),dot(pole,g))*70*min(1,m*1.6) }; wp = clamp(wp+(f-wp*17)*h,-6,6); pole = norm(pole*cos(wp*h)+cross(d,pole)*sin(wp*h)) } } }
+// bezwładność rąk: każdy kąt stawu goni swój cel jak na sprężynie, bark najwolniej, dłoń najszybciej; nigdy poza zakres ruchu
+struct ArmState { var x = Arm.zero, v = Arm.zero, ok = false; static let om = Arm(1,1,1.12,0.95,1.25,1,1,1)
+    mutating func go(_ t: Arm, _ dt: Float, _ om: Float) { if !ok { x = t; ok = true }; if dt > 0 { let n = max(1,Int((dt*120).rounded(.up))), h = dt/Float(n), o = ArmState.om*om; for _ in 0..<n { v += ((t-x)*o*o-v*o*1.7)*h; x += v*h } }; x = simd_clamp(x,armLo,armHi) } }
 struct BodyState { var x = [Float](), v = [Float]()
     mutating func go(_ p: Pose, _ dt: Float, _ om: Float) -> Pose { let t = [p.pel.x,p.pel.y,p.pel.z,p.chest.x,p.chest.y,p.chest.z,p.py,p.cy,p.hy,p.tuck]; if x.isEmpty { x = t; v = t.map { _ in 0 } } else if dt > 0 { let n = max(1,Int((dt*120).rounded(.up))), h = dt/Float(n); for _ in 0..<n { for i in 0..<10 { let o = i < 3 ? om*1.15 : i == 8 ? om*0.8 : om; v[i] += ((t[i]-x[i])*o*o-v[i]*2*0.95*o)*h; x[i] += v[i]*h } } }
         var q = p; q.pel = V3(x[0],x[1],x[2]); q.chest = V3(x[3],x[4],x[5]); q.py = x[6]; q.cy = x[7]; q.hy = x[8]; q.tuck = x[9]; return q } }
 final class HairState { var arm = [ArmState(),ArmState()], body = BodyState(); var cur: [V3] = [], prev: [V3] = [], acc: Float = 0 }
 struct RiderOut { var bones: [M4], deck: M4, wheels: M4 }
 // stopa odpychająca: 0,15–0,58 cofa się po asfalcie razem z ziemią, potem unosi się z tyłu i łagodnie wraca do przodu
-func stride(_ k: Float) -> (Float, Float, Float) { let a: Float = -0.36, b: Float = 0.40; if k >= 0.15 && k <= 0.58 { let u = (k-0.15)/0.43; return (mixf(a,b,u),0.012+0.05*smooth(0.75,1,u),0.55*smooth(0.6,1,u)) }
-    let u = (k > 0.58 ? k-0.58 : k+0.42)/0.57, m: Float = (b-a)/0.43*0.57, u2 = u*u, u3 = u2*u, s = sin(u * .pi); return ((2*u3-3*u2+1)*b+(u3-2*u2+u)*m+(3*u2-2*u3)*a+(u3-u2)*m,0.012+0.05*(1-smooth(0,0.3,u))+0.17*s*s,0.55*(1-smooth(0.15,0.65,u))-0.22*sin(smooth(0.5,1,u) * .pi)) }
-extension Pose { static func pushing(_ k: Float) -> Pose { var q = Pose.push; let A = cos(2 * .pi*(k-0.13)), dn = sin(clamp((k-0.05)/0.55,0,1) * .pi); q.pel += V3(-0.035,-0.075*dn,-0.02*dn); q.chest += V3(-0.03,-0.02*dn,-0.10*dn); q.hr = V3(0.36,-0.17+0.05*abs(A),0.02+0.30*A); q.hl = V3(-0.36,-0.17+0.05*abs(A),0.02-0.30*A); q.cy += 0.10*A; return q } }
-func riderBones(_ av: Avatar, _ hs: HairState, _ dt: Float, _ ps0: Pose, boardYaw: Float, footLift: Float, roll: Float, wind: Float, sway: Float, t: Float, push: Float, kick: Float, fall: Float, root: M4) -> RiderOut {
-    let ps = hs.body.go(ps0,dt,10); let N = av.pos.count; var R = [float3x3](repeating: matrix_identity_float3x3, count: N), P = av.pos, set = [Bool](repeating: false, count: N); func h(_ s: String) -> Int { av.hum[s]! }
+// ruch odpychającej nogi: pięta na ziemię przed deską, długie pchnięcie do tyłu, odbicie z palców i swobodny wymach do przodu
+func stride(_ k: Float) -> (Float, Float, Float) { let a: Float = -0.40, b: Float = 0.50; if k >= 0.15 && k <= 0.58 { let u = (k-0.15)/0.43; return (mixf(a,b,u),0.012+0.07*smooth(0.62,1,u),-0.20*(1-smooth(0,0.16,u))+0.75*smooth(0.52,1,u)) }
+    let u = (k > 0.58 ? k-0.58 : k+0.42)/0.57, m: Float = (b-a)/0.43*0.57*0.62, u2 = u*u, u3 = u2*u; let up = sin(pow(u,0.72) * .pi); return ((2*u3-3*u2+1)*b+(u3-2*u2+u)*m+(3*u2-2*u3)*a+(u3-u2)*m,0.012+0.07*(1-smooth(0,0.35,u))+0.20*up*up,0.75*(1-smooth(0.10,0.70,u))-0.20*smooth(0.62,1,u)) }
+// ruchy dokładane już po wygładzeniu pozy, dlatego nie spóźniają się za nogami
+struct Extra { var d = Pose.none, nod: Float = 0, fist: Float = 0, lift: Float = 0 }
+extension Pose { static let none = Pose(pel: .zero, chest: .zero, l: .zero, r: .zero, py: 0, cy: 0, hy: 0, tuck: 0)
+    mutating func add(_ o: Pose, _ k: Float = 1) { pel += o.pel*k; chest += o.chest*k; l += o.l*k; r += o.r*k; py += o.py*k; cy += o.cy*k; hy += o.hy*k }
+    // odepchnięcie: przednie kolano ugina się, tułów idzie za nogą, biodra i barki skręcają przeciwnie, ręce na przemian z nogami
+    static func stroke(_ k: Float) -> Pose { var q = Pose.none; let lb = clamp(stride(k).0/0.42,-1,1.15), dn = smooth(0.0,0.24,k)*(1-smooth(0.40,0.80,k)), fw = smooth(0.62,0.85,k)*(1-smooth(0.85,1.0,k))
+        q.pel = V3(-0.025+0.035*dn,-0.095*dn+0.012*fw,-0.035*dn); q.chest = V3(0.03*lb,-0.035*dn,-0.10*dn+0.03*fw); q.py = 0.24*lb; q.cy = -0.17*lb
+        q.r = arm(0.05*dn,0.60*lb,0.35*max(0,lb),0,0); q.l = arm(0.05*dn,-0.60*lb,0.35*max(0,-lb),0,0); return q }
+    // radość po wygranej: podskoki z rękami w górze, wymachy pięścią, machanie do widzów – w kółko
+    static func win(_ t: Float) -> Pose { let u = t.truncatingRemainder(dividingBy: 7.4); var q = Pose.cheer; if u < 2.6 { return q }; if u < 5.0 { q.r = arm(0.60,1.95,0.95,0,0.3); q.l = arm(0.42,0.10,1.45,0.50,0.5); q.chest = V3(-0.02,0.43,0.0); q.cy = 0; return q }; q.l = arm(0.42,2.40,0.42,0,0); q.r = q.l; q.cy = 0.2; return q }
+    static func beat(_ t: Float) -> Extra { let u = t.truncatingRemainder(dividingBy: 7.4); var x = Extra(); let A = smooth(0.15,0.45,u)*(1-smooth(2.35,2.7,u)), B = smooth(2.6,3.0,u)*(1-smooth(4.75,5.1,u)), C = smooth(5.1,5.5,u)*(1-smooth(7.0,7.4,u))
+        let h = max(0,sin((u-0.15)/0.64*2 * .pi)), cr = max(0,-sin((u-0.15)/0.64*2 * .pi)); x.lift = 0.15*h*A; x.d.pel.y = (-0.13*cr+0.02*h)*A; x.d.chest.z = -0.05*cr*A; let a = arm(0.10*h,-0.45*cr+0.08*h,0.75*cr-0.12*h,0,0)*A; x.d.l += a; x.d.r += a
+        let p = 0.5-0.5*cos((u-2.6)/0.56*2 * .pi); x.d.r += arm(-0.10*p,(-0.55+1.15*p),(0.75-1.45*p),0,0)*B; x.d.l += arm(0,-0.12*p,0.10*p,0,0)*B; x.d.cy += (-0.16+0.24*p)*B; x.d.pel.y += (-0.055*(1-p))*B; x.d.chest.x += -0.03*p*B
+        let w = sin((u-5.1)/1.15*2 * .pi); x.d.l += arm(0.05-0.30*w,0,0.10+0.16*w,0,0)*C; x.d.r += arm(0.05+0.30*w,0,0.10-0.16*w,0,0)*C; x.d.chest.x += 0.075*w*C; x.d.pel.x += -0.035*w*C; x.d.pel.y += -0.03*abs(w)*C; x.d.hy += 0.12*w*C
+        x.nod = 0.16+0.10*A+0.06*p*B; x.fist = max(A*0.8,B); return x } }
+func riderBones(_ av: Avatar, _ hs: HairState, _ dt: Float, _ ps0: Pose, boardYaw: Float, footLift: Float, roll: Float, wind: Float, sway: Float, t: Float, push: Float, kick: Float, fall: Float, root: M4, ex: Extra = Extra()) -> RiderOut {
+    var ps = hs.body.go(ps0,dt,10); ps.add(ex.d); let N = av.pos.count; var R = [float3x3](repeating: matrix_identity_float3x3, count: N), P = av.pos, set = [Bool](repeating: false, count: N); func h(_ s: String) -> Int { av.hum[s]! }
     let cR = cos(roll), sR = sin(roll), piv = V3(0,0.13,0); func L(_ p: V3) -> V3 { let q = p-piv; return V3(q.x*cR-q.y*sR,q.x*sR+q.y*cR,q.z)+piv }     // ciało pochyla się nad deską, koła zostają płasko
     let wob = fall*sin(t*17)*0.14, bob = sin(t*8.3)*0.005*min(wind,1)+sin(t*2.1)*0.006
-    let pel = L(ps.pel+V3(wob,bob+footLift*0.7-fall*0.10,0)), off = norm(ps.chest+V3(-wob*1.5,0,-fall*0.18)), up = norm(L(ps.pel+off)-L(ps.pel)), Y = V3(0,1,0), pf = ydir(ps.py), cf = ydir(ps.cy)
+    let pel = L(ps.pel+V3(wob,bob+footLift*0.7+ex.lift-fall*0.10,0)), off = norm(ps.chest+V3(-wob*1.5,0,-fall*0.18)), up = norm(L(ps.pel+off)-L(ps.pel)), Y = V3(0,1,0), pf = ydir(ps.py), cf = ydir(ps.cy)
     let mid = norm(pf+cf); func S(_ k: String, _ m: float3x3) { if let q = av.hum[k] { R[q] = m; set[q] = true } }
-    S("hips",upF(simd_mix(Y,up,V3(repeating:0.55)),pf)); S("spine",upF(simd_mix(Y,up,V3(repeating:0.95)),norm(pf*0.6+mid*0.4))); S("chest",upF(up,mid)); S("upperChest",upF(norm(up+ydir(ps.cy)*0.10*ps.tuck),cf)); S("neck",upF(norm(up*0.55+Y*0.6),norm(cf+ydir(ps.hy)))); S("head",upF(norm(Y+up*0.16-ydir(ps.hy)*0.05),ydir(ps.hy)))
+    S("hips",upF(simd_mix(Y,up,V3(repeating:0.55)),pf)); S("spine",upF(simd_mix(Y,up,V3(repeating:0.95)),norm(pf*0.6+mid*0.4))); S("chest",upF(up,mid)); S("upperChest",upF(norm(up+ydir(ps.cy)*0.10*ps.tuck),cf)); S("neck",upF(norm(up*0.55+Y*0.6),norm(cf+ydir(ps.hy)))); let hf = norm(ydir(ps.hy)+Y*ex.nod); S("head",upF(norm(Y+up*0.16-ydir(ps.hy)*(0.05+ex.nod)),hf))
     let hipI = h("hips"); func fk(_ k: Int) { let p = av.par[k]; if k == hipI { P[k] = pel } else if p >= 0 { P[k] = P[p]+R[p]*(av.pos[k]-av.pos[p]); if !set[k] { R[k] = R[p] } } }
-    let ch = pel+up*0.405, cr = V3(cos(ps.cy),0,sin(ps.cy)), bf = ydir(boardYaw), br = V3(cos(boardYaw),0,sin(boardYaw)); let tilt = clamp(roll*0.38,-0.17,0.17), dU = norm(Y-br*tilt), dR = norm(cross(bf,dU))
+    // układ barków: ręce liczone kątami względem klatki piersiowej
+    let tu = norm(up+cf*(0.10*ps.tuck)), tf = norm(cf-tu*dot(cf,tu)), to = cross(tf,tu); var AD = [V3.zero,.zero], AF = AD, AB = AD, AX = [Arm.zero,.zero]
+    for i in 0..<2 { let sd: Float = i == 0 ? -1 : 1, base = i == 0 ? ps0.l : ps0.r, q = Float(i)*2.1; let idle = arm(0.030*sin(t*1.7+q)+0.018*sin(t*3.9+q)*min(wind,1.3),0.034*sin(t*1.13+q*1.7),0.040*sin(t*1.41+q),0.03*sin(t*0.9+q),0), flail = arm(0.42+0.22*sin(t*15+q),0.35*sin(t*13+q*1.6),0.25,0,0)*fall
+        hs.arm[i].go(simd_clamp(base+idle+flail,armLo,armHi),dt,i == 0 ? 8.2 : 7.4); let a = simd_clamp(hs.arm[i].x+(i == 0 ? ex.d.l : ex.d.r),armLo,armHi), sag = tf*sin(a[1])-tu*cos(a[1]), d = sag*cos(a[0])+to*(sd*sin(a[0])), f0 = tu*sin(a[1])+tf*cos(a[1]), inn = sag*sin(a[0])-to*(sd*cos(a[0])), f = norm(f0*cos(a[3])+inn*sin(a[3])); AX[i] = a; AD[i] = d; AB[i] = f; AF[i] = norm(d*cos(a[2])+f*sin(a[2])) }
+    let cr = V3(cos(ps.cy),0,sin(ps.cy)), bf = ydir(boardYaw), br = V3(cos(boardYaw),0,sin(boardYaw)); let tilt = clamp(roll*0.38,-0.17,0.17), dU = norm(Y-br*tilt), dR = norm(cross(bf,dU))
     // kolejność: węzły są posortowane od korzenia, kończyny liczone w chwili dojścia do barku/biodra
     for k in 0..<N { if av.hair[k] { continue }; fk(k)
-        for (sd,nm,tg0) in [(Float(-1),"left",ps.hl),(1,"right",ps.hr)] {
-            if k == av.hum[nm+"Shoulder"] { let A = hs.arm[sd < 0 ? 0 : 1]; if A.ok { let c = cross(V3(0,-1,0)+cr*(0.9*sd),A.d), l = length(c); if l > 0.01 { R[k] = axR(c/l,min(0.26,l*0.20))*R[k]; set[k] = true } } }     // obojczyk idzie za ręką
-            if k == av.hum[nm+"UpperArm"] { let e = h(nm+"LowerArm"), w = h(nm+"Hand"), l1 = distance(av.pos[k],av.pos[e]), l2 = distance(av.pos[e],av.pos[w]), tg = ch+V3(tg0.x*cR-tg0.y*sR,tg0.x*sR+tg0.y*cR,tg0.z)*0.95+V3(wob+sin(t*1.13+sd*2)*0.018,sin(t*1.7+sd*1.3)*0.022+sin(t*3.9+sd)*0.008*min(wind,1.3)+abs(wob)*2,sin(t*1.41+sd*0.8)*0.020)
-                let ai = sd < 0 ? 0 : 1, bk = -cf, out = cr*sd; var to = tg-P[k]; let s0 = P[av.hum["spine"]!], s1 = P[av.hum["upperChest"] ?? av.hum["chest"]!]-s0; do { let hp = P[k]+to, u = clamp(dot(hp-s0,s1)/dot(s1,s1),-0.6,1.1), cp = s0+s1*u, q = hp-cp, l = length(q); if l < 0.20 { to += (l > 0.02 ? q/l : out)*(0.20-l) } }
-                let td = norm(to), db = dot(td,bk); var tp = V3(0,-0.75,0)+bk*0.5+out*0.40; tp = simd_mix(tp,out*0.85+V3(0,0.25,0),V3(repeating:smooth(0.25,0.85,db))); tp = simd_mix(tp,out*0.7+bk*0.5-V3(0,0.25,0),V3(repeating:smooth(0.25,0.8,td.y)))
-                hs.arm[ai].go(td,clamp(length(to),0.16,(l1+l2)*0.975),norm(tp),dt,sd < 0 ? 8.4 : 7.4); let A = hs.arm[ai], hint = A.pole; let (el,wr) = ik(P[k],P[k]+A.d*A.r,l1,l2,hint); var pole = el-(P[k]+wr)/2; if length(pole) < 0.02 { pole = hint }; let bz = V3(0,0,1)
-                S(nm+"UpperArm",basis(el-P[k],pole)*basis(av.pos[e]-av.pos[k],bz).transpose); S(nm+"LowerArm",basis(wr-el,pole)*basis(av.pos[w]-av.pos[e],bz).transpose); let wl = length(A.w), lag = wl > 0.01 ? axR(A.w/wl,-min(0.45,wl*0.055)) : matrix_identity_float3x3; R[w] = lag*R[e]*axR(V3(0,0,1),-0.22*sd); set[w] = true }
-            if k == av.hum[nm+"UpperLeg"] { let kn = h(nm+"LowerLeg"), an = h(nm+"Foot"), l1 = distance(av.pos[k],av.pos[kn]), l2 = distance(av.pos[kn],av.pos[an]); let front = sd < 0, z: Float = front ? 0.225 : -0.215, fy: Float = front ? 0.72 : 1.22
-                var fd = norm(ydir(boardYaw+fy)-dU*dot(ydir(boardYaw+fy),dU)), sole = V3(0,footLift+0.127,0)+bf*z-br*0.035-V3(0,0.0,0)+dU*0, fu = dU; sole.y += dot(sole,br)*(-tilt)*1.0
+        for (sd,nm) in [(Float(-1),"left"),(1,"right")] { let ai = sd < 0 ? 0 : 1
+            if k == av.hum[nm+"Shoulder"] { let c = cross(norm(to*(sd*0.9)-tu*0.6),AD[ai]), l = length(c); if l > 0.01 { R[k] = axR(c/l,min(0.30,l*0.22))*R[k]; set[k] = true } }     // obojczyk idzie za ręką
+            if k == av.hum[nm+"UpperArm"] { let e = h(nm+"LowerArm"), w = h(nm+"Hand"), bz = V3(0,0,1), A = hs.arm[ai], ax = AX[ai], pr = -sd*ax[4]     // łokieć zawsze po stronie przeciwnej do zgięcia, obrót dłoni rozłożony na całe przedramię
+                S(nm+"UpperArm",basis(AD[ai],-AB[ai])*basis(av.pos[e]-av.pos[k],bz).transpose); let fk = norm(AB[ai]*cos(ax[2])-AD[ai]*sin(ax[2])); let fo = basis(AF[ai],-fk)*basis(av.pos[w]-av.pos[e],bz).transpose; S(nm+"LowerArm",axR(AF[ai],pr*0.45)*fo)
+                let lag = clamp(-A.v[0]*0.05,-0.25,0.25); R[w] = axR(AF[ai],pr)*fo*axR(V3(0,0,1),(-0.10+lag)*sd)*axR(V3(0,1,0),-0.06*sd); set[w] = true }
+            if k == av.hum[nm+"UpperLeg"] { let kn = h(nm+"LowerLeg"), an = h(nm+"Foot"), l1 = distance(av.pos[k],av.pos[kn]), l2 = distance(av.pos[kn],av.pos[an]); let front = sd < 0, z: Float = front ? 0.225 : -0.215, fy: Float = front ? 0.72-0.52*push : 1.22
+                var fd = norm(ydir(boardYaw+fy)-dU*dot(ydir(boardYaw+fy),dU)), sole = V3(0,footLift+ex.lift+0.127,0)+bf*z-br*0.035-V3(0,0.0,0)+dU*0, fu = dU; sole.y += dot(sole,br)*(-tilt)*1.0
                 if !front && push > 0 { let (fz,fy1,tip) = stride(kick); sole = simd_mix(sole,V3(0.20,fy1,fz),V3(repeating:push)); sole.y += push*(1-push)*0.34; fd = norm(simd_mix(fd,V3(0,-tip,-1),V3(repeating:push))); fu = norm(Y-fd*dot(Y,fd)) }
                 let ank = sole+fu*av.pos[an].y-fd*0.03; let pole = norm(fd*0.9+pf*0.35+V3(0,0.12,0)); let (kp,ap) = ik(P[k],ank,l1,l2,pole); var pv = kp-(P[k]+ap)/2; if length(pv) < 0.02 { pv = pole }; let bz = V3(0,0,-1)
                 S(nm+"UpperLeg",basis(kp-P[k],pv)*basis(av.pos[kn]-av.pos[k],bz).transpose); S(nm+"LowerLeg",basis(ap-kp,pv)*basis(av.pos[an]-av.pos[kn],bz).transpose); R[an] = upF(fu,fd); set[an] = true } }
-        if av.finger[k] != 0 { R[k] = R[av.par[k]]*axR(V3(0,0,av.finger[k]),0.24+0.10*wind) } }
+        if av.finger[k] != 0 { R[k] = R[av.par[k]]*axR(V3(0,0,av.finger[k]),0.24+0.10*wind+0.35*ex.fist) } }
     // włosy: łańcuchy sprężyste z pędem powietrza i kolizją z głową oraz plecami
     let hd = h("head"), ucI = av.hum["upperChest"] ?? h("chest"), hc = P[hd]+R[hd]*V3(0,0.085,0.0), c0 = P[ucI]+R[ucI]*V3(0,0.10,0.0), c1 = P[h("spine")]; let fresh = hs.cur.count != N; if fresh { hs.cur = [V3](repeating: .zero, count: N); hs.prev = hs.cur }
     hs.acc = min(hs.acc+dt,0.05); let steps = fresh ? 1 : Int(hs.acc*60); hs.acc -= Float(steps)/60; let back = V3(0,0,1)
